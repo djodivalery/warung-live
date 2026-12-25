@@ -80,12 +80,13 @@ async function connectTikTok(username) {
   setStatus({ state: 'connecting', username, message: `Menghubungkan ke @${username}...` });
   conn = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
 
-  conn.on(WebcastEvent.CHAT, (d) => onChat({ ...userOf(d), comment: d.comment }));
+  conn.on(WebcastEvent.CHAT, (d) => { console.log('[CHAT]', d?.user?.uniqueId, ':', d?.comment); onChat({ ...userOf(d), comment: d.comment }); });
   conn.on(WebcastEvent.LIKE, (d) => io.emit('like', { ...userOf(d), count: d.likeCount || 1, total: d.totalLikeCount }));
   conn.on(WebcastEvent.GIFT, (d) => {
     // Gift beruntun (streak) hanya dihitung saat streak selesai.
     if (d.giftType === 1 && !d.repeatEnd) return;
     const diamonds = (d.giftDetails?.diamondCount || d.diamondCount || 1) * (d.repeatCount || 1);
+    console.log('[GIFT]', d?.user?.uniqueId, d.giftDetails?.giftName || d.giftName, diamonds);
     io.emit('gift', { ...userOf(d), giftName: d.giftDetails?.giftName || d.giftName || 'Gift', count: d.repeatCount || 1, diamonds });
   });
   conn.on(WebcastEvent.MEMBER, (d) => io.emit('member', userOf(d)));
