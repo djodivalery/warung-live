@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Panel Kontrol — Warung Nusantara Live</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1d1424; color: #f5eee6; margin: 0; padding: 20px; }
+    main { max-width: 760px; margin: auto; display: grid; gap: 16px; }
+    h1 { margin: 0; color: #ffd166; }
+    section { background: #2c1f36; border: 1px solid #4a3658; border-radius: 12px; padding: 16px; }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #ffd166; }
+    input, select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #5c4570; background: #1d1424; color: inherit; }
+    button { background: #e63946; border-color: #e63946; color: #fff; cursor: pointer; font-weight: 600; }
+    button.alt { background: #3a2a47; border-color: #5c4570; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    .row input[type=text] { flex: 1; min-width: 140px; }
+    #status { padding: 8px 12px; border-radius: 8px; background: #1d1424; }
+    #log { height: 220px; overflow: auto; font-size: .85rem; background: #140d1a; border-radius: 8px; padding: 8px; }
+    #log div { border-bottom: 1px solid #2c1f36; padding: 2px 0; }
+    code { background: #140d1a; padding: 2px 6px; border-radius: 4px; }
+    .muted { opacity: .7; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🍢 Panel Kontrol Warung Live</h1>
+
+  <section>
+    <h2>1. Hubungkan ke TikTok Live</h2>
+    <div class="row">
+      <input id="username" type="text" placeholder="username TikTok (tanpa @), harus sedang LIVE" />
+      <button id="connect">Hubungkan</button>
+      <button id="disconnect" class="alt">Putus</button>
+    </div>
+    <div id="status">Memuat...</div>
+  </section>
+
+  <section>
+    <h2>2. Simulasi (uji coba tanpa live)</h2>
+    <div class="row">
+      <input id="simuser" type="text" value="penonton_tes" style="max-width:160px" />
+      <input id="simtext" type="text" placeholder='Contoh: "bang pesan bakso 1"' />
+      <button id="sendchat">Kirim komentar</button>
+    </div>
+    <div class="row">
+      <button class="alt" id="like">❤️ 15 Like</button>
+      <button class="alt" id="gift1">🌹 Gift Rose (1)</button>
+      <button class="alt" id="gift2">🍩 Gift Donut (30)</button>
+      <button class="alt" id="follow">➕ Follow</button>
+      <label><input type="checkbox" id="demo" /> Mode demo otomatis</label>
+      <button class="alt" id="reset">🔄 Reset leaderboard</button>
+    </div>
+    <p class="muted">Overlay untuk TikTok Live Studio / OBS: <code id="overlayUrl"></code> (ukuran 1080×1920). Tambah <code>?tts=1</code> agar penjual bersuara.</p>
+  </section>
+
+  <section>
+    <h2>Log komentar & balasan</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const s = io(), $ = (id) => document.getElementById(id);
+  $('overlayUrl').textContent = location.origin + '/';
+  const log = (html) => { const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d); while ($('log').children.length > 200) $('log').lastChild.remove(); };
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const showStatus = (st) => {
+    const icon = { connected: '🟢', connecting: '🟡', error: '🔴', ended: '⚫' }[st.state] || '⚪';
+    $('status').innerHTML = `${icon} ${esc(st.message)} — AI: <b>${st.ai ? 'Gemini (' + st.model + ')' : 'nonaktif, pakai kata kunci'}</b> — Penjual: ${esc(st.seller)}`;
+    if (st.username && !$('username').value) $('username').value = st.username;
+  };
+  s.on('init', (d) => showStatus(d.status));
+  s.on('status', showStatus);
+  s.on('chat', (d) => log(`💬 <b>${esc(d.nickname)}</b>: ${esc(d.comment)}`));
+  s.on('reply', (d) => log(`🧑‍🍳 → <b>${esc(d.nickname)}</b>: ${esc(d.reply)} ${d.order ? '🍽️ [' + d.order + ']' : ''} <span class="muted">(${d.source})</span>`));
+  s.on('gift', (d) => log(`🎁 <b>${esc(d.nickname || d.uniqueId)}</b> ${esc(d.giftName)} x${d.count} (${d.diamonds}💎)`));
+
+  $('connect').onclick = () => s.emit('tiktok:connect', $('username').value);
+  $('disconnect').onclick = () => s.emit('tiktok:disconnect');
+  const user = () => $('simuser').value || 'penonton_tes';
+  const send = () => { if ($('simtext').value.trim()) { s.emit('sim:chat', { user: user(), comment: $('simtext').value }); $('simtext').value = ''; } };
+  $('sendchat').onclick = send;
+  $('simtext').onkeydown = (e) => e.key === 'Enter' && send();
+  $('like').onclick = () => s.emit('sim:like', { user: user(), count: 15 });
+  $('gift1').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Rose', diamonds: 1 });
+  $('gift2').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Donut', diamonds: 30 });
+  $('follow').onclick = () => s.emit('sim:follow', { user: user() });
+  $('reset').onclick = () => confirm('Reset leaderboard & omzet?') && s.emit('game:reset');
+
+  const names = ['budi_santoso', 'sitinur', 'agus.ganteng', 'mbak_rina', 'dedek_gemoy', 'joko99', 'putri.ayu', 'rizky_ff'];
+  const lines = ['pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah', 'martabak coklat keju', 'ada pizza ga bang?', 'bang menu apa aja', 'gado gado 1', 'rendang mantap'];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  let demo = null;
+  $('demo').onchange = (e) => {
+    clearInterval(demo);
+    if (e.target.checked) demo = setInterval(() => {
+      const r = Math.random(), u = pick(names);
+      if (r < 0.75) s.emit('sim:chat', { user: u, comment: pick(lines) });
+      else if (r < 0.95) s.emit('sim:like', { user: u, count: 15 });
+      else s.emit('sim:gift', { user: u, giftName: pick(['Rose', 'Donut']), diamonds: pick([1, 30]) });
+    }, 2200);
+  };
+</script>
+</body>
+</html>

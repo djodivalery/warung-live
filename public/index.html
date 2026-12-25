@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Warung Nusantara Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    { "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <div id="hud">
+    <header id="topbar">
+      <div class="brand">
+        <div class="brand-title">🍢 WARUNG NUSANTARA</div>
+        <div class="brand-sub">Ketik nama makanan di komentar untuk pesan!</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>👀</span><b id="viewers">0</b></div>
+        <div class="stat"><span>💰</span><b id="omzet">Rp0</b></div>
+        <div class="stat"><span>🍽️</span><b id="served">0</b></div>
+      </div>
+    </header>
+
+    <div id="boost">
+      <div class="boost-label"><span id="boost-text">Tap-tap layar & kirim gift biar masak makin cepat!</span></div>
+      <div class="boost-bar"><div id="boost-fill"></div></div>
+    </div>
+
+    <aside id="leaderboard" class="panel">
+      <h3>🏆 Pelanggan Setia</h3>
+      <ol id="lb-list"></ol>
+    </aside>
+
+    <aside id="orders" class="panel">
+      <h3>🧾 Antrian Pesanan</h3>
+      <ul id="order-list"></ul>
+      <div id="order-more"></div>
+    </aside>
+
+    <div id="bubble" class="hidden">
+      <div class="bubble-to" id="bubble-to"></div>
+      <div class="bubble-text" id="bubble-text"></div>
+    </div>
+
+    <section id="bottom">
+      <div id="chat"></div>
+      <div id="menu-board"></div>
+    </section>
+
+    <div id="toasts"></div>
+    <div id="conn" class="hidden"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
