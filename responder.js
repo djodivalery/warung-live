@@ -7,7 +7,7 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
 const SELLER = process.env.SELLER_NAME || 'Bang Joday';
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
 
-const menuText = MENU.map((m) => `- ${m.id}: ${m.name} (${rupiah(m.price)})`).join('\n');
+const menuText = MENU.map((m) => `- ${m.id}: ${m.name} khas ${m.origin} (${rupiah(m.price)})`).join('\n');
 
 const SYSTEM = `Kamu adalah "${SELLER}", pedagang kaki lima makanan Indonesia yang ramah, lucu, dan semangat di sebuah game TikTok Live.
 Penonton mengetik komentar, kamu membalas SETIAP komentar secara singkat (maks 110 karakter), santai, pakai bahasa gaul Indonesia yang sopan
@@ -82,7 +82,7 @@ export function ruleReply(nickname, comment) {
   if (/\b(curhat|cerita|masalah|bingung|takut|kecewa|marah|kesel|kesal|overthinking|berat|hancur)\b/.test(t))
     return { reply: pick([`Cerita aja kak ${nickname}, Bang Joday siap dengerin sambil ngaduk wajan! Pelan-pelan, semua pasti ada jalannya 🙏`, `Sini kak ${nickname}, jangan dipendem sendiri. Semangat terus ya, badai pasti berlalu! 🔥`]), order: null };
   if (/\b(menu|jual apa|ada apa)\b/.test(t))
-    return { reply: `Kak ${nickname}, ada ${MENU.slice(0, 6).map((m) => m.name).join(', ')} dan lain-lain. Ketik nama makanannya ya!`, order: null };
+    return { reply: `Kak ${nickname}, ada 24 menu Nusantara! Contohnya Mie Aceh, Pempek, Gudeg, Rawon, Ayam Betutu, Coto Makassar, Papeda! Ketik aja nama makanan/daerahnya 😄`, order: null };
   if (/\b(harga|berapa|brp)\b/.test(t))
     return { reply: `Murah meriah kak ${nickname}! Mulai ${rupiah(5000)} aja. Ketik nama menunya buat pesan 😄`, order: null };
   if (/\b(halo|hai|hi|hallo|assalamualaikum|permisi|p)\b/.test(t))

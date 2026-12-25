@@ -397,6 +397,8 @@ function addOrder(user, nickname, itemId) {
   const o = { id: ++orderSeq, user, nickname, item, progress: 0, vip, customer: null };
   if (vip) { const idx = orders.findIndex((x, i) => i > 0 && !x.vip && x.progress === 0); idx === -1 ? orders.push(o) : orders.splice(idx, 0, o); }
   else orders.push(o);
+  const idx = MENU.indexOf(item);
+  if (idx >= 0 && Math.floor(idx / 12) !== menuPage) { menuPage = Math.floor(idx / 12); renderMenu(); }
   const el = document.querySelector(`.menu-item[data-id="${item.id}"]`);
   if (el) { el.classList.remove('hot'); void el.offsetWidth; el.classList.add('hot'); }
   sfx.order();
@@ -472,9 +474,15 @@ function renderBoost() {
   $('boost-fill').style.width = `${Math.min(100, ((giftBoost > 0 ? giftBoost : likeBoost) / 20) * 100)}%`;
   $('boost-text').textContent = s === 3 ? `🔥 TURBO GIFT x3 — ${Math.ceil(giftBoost)} detik` : s === 2 ? `❤️ Kecepatan x2 dari like — ${Math.ceil(likeBoost)} detik` : 'Tap-tap layar & kirim gift biar masak makin cepat!';
 }
+let menuPage = 0;
 function renderMenu() {
-  $('menu-board').innerHTML = MENU.map((m) => `<div class="menu-item" data-id="${m.id}"><span class="e">${m.emoji}</span>${m.name}<br><small>${rp(m.price)}</small></div>`).join('');
+  const perPage = 12, pages = Math.max(1, Math.ceil(MENU.length / perPage));
+  menuPage = ((menuPage % pages) + pages) % pages;
+  const slice = MENU.slice(menuPage * perPage, (menuPage + 1) * perPage);
+  $('menu-board').innerHTML = `<div id="menu-head"><span>🗺️ Kuliner Nusantara (Hal ${menuPage + 1}/${pages})</span><span>Ketik nama makanan / daerahnya!</span></div>`
+    + slice.map((m) => `<div class="menu-item" data-id="${m.id}"><span class="e">${m.emoji}</span>${m.name}<span class="orig">${m.origin}</span><small>${rp(m.price)}</small></div>`).join('');
 }
+setInterval(() => { if (MENU.length > 12) { menuPage++; renderMenu(); } }, 6000);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function chatMsg(html, cls = '') {
   const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html;
@@ -592,7 +600,7 @@ socket.on('game:reset', () => { state.lb = {}; state.omzet = 0; state.served = 0
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
 // promosi otomatis kalau chat sepi
-const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompor Bang Joday makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Laper? Mie ayam, sate, martabak, semua ada! Ketik aja namanya!'];
+const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompor Bang Joday makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Dari Mie Aceh, Pempek, Gudeg, Betutu, Coto Makassar, sampai Papeda ada! Ketik aja nama makanan atau daerahnya!'];
 setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking && speechQueue.length === 0) { say(pick(PROMO)); lastActivity = performance.now() - 5000; } }, 3000);
 
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)
