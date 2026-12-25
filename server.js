@@ -73,14 +73,19 @@ const userOf = (d) => ({
   avatar: d?.user?.profilePicture?.url?.[0] || d?.user?.profilePicture?.urls?.[0] || d?.profilePictureUrl || '',
 });
 
-async function connectTikTok(username) {
+async function connectTikTok(username, retry = 0) {
   username = String(username || '').replace(/^@/, '').trim();
   if (!username) return setStatus({ state: 'error', message: 'Username kosong' });
   await disconnectTikTok();
   setStatus({ state: 'connecting', username, message: `Menghubungkan ke @${username}...` });
+  const hasSession = process.env.TIKTOK_SESSION_ID && process.env.TIKTOK_TARGET_IDC;
   conn = new TikTokLiveConnection(username, {
     enableExtendedGiftInfo: true,
     ...(process.env.EULER_API_KEY ? { apiKey: process.env.EULER_API_KEY } : {}),
+    ...(hasSession ? {
+      authenticateWs: true,
+      session: { cookie: { type: 'cookie', value: { sessionId: process.env.TIKTOK_SESSION_ID, ttTargetIdc: process.env.TIKTOK_TARGET_IDC } } },
+    } : {}),
   });
 
   let wsLogged = false;
@@ -106,7 +111,12 @@ async function connectTikTok(username) {
     const st = await conn.connect();
     setStatus({ state: 'connected', message: `Terhubung ke live @${username} (room ${st.roomId})` });
   } catch (e) {
-    setStatus({ state: 'error', message: `Gagal terhubung: ${e?.message || e}. Pastikan akun sedang LIVE.` });
+    const msg = e?.message || String(e);
+    if (msg.includes('DEVICE_BLOCKED') && retry < 2) {
+      console.log('[TikTok] DEVICE_BLOCKED, mencoba ulang dengan perangkat baru...');
+      return connectTikTok(username, retry + 1);
+    }
+    setStatus({ state: 'error', message: `Gagal terhubung: ${msg}. Pastikan akun sedang LIVE.` });
   }
 }
 
