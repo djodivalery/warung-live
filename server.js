@@ -68,9 +68,9 @@ const setStatus = (s) => { status = { ...status, ...s }; io.emit('status', publi
 const publicStatus = () => ({ ...status, ai: aiEnabled(), model: aiModel, seller: sellerName });
 
 const userOf = (d) => ({
-  uniqueId: d?.user?.uniqueId || d?.uniqueId,
-  nickname: d?.user?.nickname || d?.nickname,
-  avatar: d?.user?.profilePicture?.url?.[0] || d?.user?.profilePicture?.urls?.[0] || d?.profilePictureUrl || '',
+  uniqueId: d?.user?.uniqueId || d?.user?.displayId || d?.user?.id || d?.uniqueId || d?.user?.nickname,
+  nickname: d?.user?.nickname || d?.user?.displayId || d?.nickname || d?.user?.uniqueId,
+  avatar: d?.user?.avatarThumb?.url?.[0] || d?.user?.profilePicture?.url?.[0] || d?.user?.profilePicture?.urls?.[0] || d?.profilePictureUrl || '',
 });
 
 async function connectTikTok(username, retry = 0) {
@@ -90,19 +90,36 @@ async function connectTikTok(username, retry = 0) {
 
   let wsLogged = false;
   conn.on('websocketConnected', () => console.log('[TikTok] WebSocket terbuka!'));
-  conn.on(WebcastEvent.CHAT, (d) => { console.log('[CHAT]', d?.user?.uniqueId, ':', d?.comment); onChat({ ...userOf(d), comment: d.comment }); });
-  conn.on(WebcastEvent.LIKE, (d) => { if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (LIKE)'); } io.emit('like', { ...userOf(d), count: d.likeCount || 1, total: d.totalLikeCount }); });
+  conn.on(WebcastEvent.CHAT, (d) => {
+    const u = userOf(d);
+    const comment = d?.comment ?? d?.content;
+    console.log('[CHAT]', u.nickname || u.uniqueId, ':', comment);
+    onChat({ ...u, comment });
+  });
+  conn.on(WebcastEvent.LIKE, (d) => {
+    if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (LIKE)'); }
+    io.emit('like', { ...userOf(d), count: Number(d?.likeCount ?? d?.count ?? 1), total: Number(d?.totalLikeCount ?? d?.total ?? 0) });
+  });
   conn.on(WebcastEvent.GIFT, (d) => {
     // Gift beruntun (streak) hanya dihitung saat streak selesai.
-    if (d.giftType === 1 && !d.repeatEnd) return;
-    const diamonds = (d.giftDetails?.diamondCount || d.diamondCount || 1) * (d.repeatCount || 1);
-    console.log('[GIFT]', d?.user?.uniqueId, d.giftDetails?.giftName || d.giftName, diamonds);
-    io.emit('gift', { ...userOf(d), giftName: d.giftDetails?.giftName || d.giftName || 'Gift', count: d.repeatCount || 1, diamonds });
+    const isStreak = (d?.gift?.type ?? d?.giftType) === 1;
+    if (isStreak && !d?.repeatEnd) return;
+    const count = Number(d?.repeatCount || 1);
+    const unitDiamonds = Number(d?.extendedGiftInfo?.diamond_count ?? d?.giftDetails?.diamondCount ?? d?.gift?.diamondCount ?? d?.diamondCount ?? 1);
+    const diamonds = unitDiamonds * count;
+    const giftName = d?.extendedGiftInfo?.name || d?.giftDetails?.giftName || d?.gift?.name || d?.giftName || 'Gift';
+    const u = userOf(d);
+    console.log('[GIFT]', u.nickname || u.uniqueId, giftName, diamonds);
+    io.emit('gift', { ...u, giftName, count, diamonds });
   });
   conn.on(WebcastEvent.MEMBER, (d) => io.emit('member', userOf(d)));
   conn.on(WebcastEvent.FOLLOW, (d) => io.emit('follow', userOf(d)));
   conn.on(WebcastEvent.SHARE, (d) => io.emit('share', userOf(d)));
-  conn.on(WebcastEvent.ROOM_USER, (d) => { if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (penonton:', d.viewerCount, ')'); } io.emit('viewers', { count: d.viewerCount }); });
+  conn.on(WebcastEvent.ROOM_USER, (d) => {
+    const count = Number(d?.viewerCount ?? d?.total ?? d?.totalUser ?? 0);
+    if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (penonton:', count, ')'); }
+    io.emit('viewers', { count });
+  });
   conn.on(WebcastEvent.STREAM_END, () => setStatus({ state: 'ended', message: 'Live telah berakhir' }));
   conn.on('disconnected', () => { if (status.state === 'connected') setStatus({ state: 'disconnected', message: 'Terputus dari live' }); });
   conn.on('error', (e) => console.warn('[TikTok] error:', e?.message || e));
