@@ -78,10 +78,15 @@ async function connectTikTok(username) {
   if (!username) return setStatus({ state: 'error', message: 'Username kosong' });
   await disconnectTikTok();
   setStatus({ state: 'connecting', username, message: `Menghubungkan ke @${username}...` });
-  conn = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
+  conn = new TikTokLiveConnection(username, {
+    enableExtendedGiftInfo: true,
+    ...(process.env.EULER_API_KEY ? { apiKey: process.env.EULER_API_KEY } : {}),
+  });
 
+  let wsLogged = false;
+  conn.on('websocketConnected', () => console.log('[TikTok] WebSocket terbuka!'));
   conn.on(WebcastEvent.CHAT, (d) => { console.log('[CHAT]', d?.user?.uniqueId, ':', d?.comment); onChat({ ...userOf(d), comment: d.comment }); });
-  conn.on(WebcastEvent.LIKE, (d) => io.emit('like', { ...userOf(d), count: d.likeCount || 1, total: d.totalLikeCount }));
+  conn.on(WebcastEvent.LIKE, (d) => { if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (LIKE)'); } io.emit('like', { ...userOf(d), count: d.likeCount || 1, total: d.totalLikeCount }); });
   conn.on(WebcastEvent.GIFT, (d) => {
     // Gift beruntun (streak) hanya dihitung saat streak selesai.
     if (d.giftType === 1 && !d.repeatEnd) return;
@@ -92,7 +97,7 @@ async function connectTikTok(username) {
   conn.on(WebcastEvent.MEMBER, (d) => io.emit('member', userOf(d)));
   conn.on(WebcastEvent.FOLLOW, (d) => io.emit('follow', userOf(d)));
   conn.on(WebcastEvent.SHARE, (d) => io.emit('share', userOf(d)));
-  conn.on(WebcastEvent.ROOM_USER, (d) => io.emit('viewers', { count: d.viewerCount }));
+  conn.on(WebcastEvent.ROOM_USER, (d) => { if (!wsLogged) { wsLogged = true; console.log('[TikTok] Data live masuk (penonton:', d.viewerCount, ')'); } io.emit('viewers', { count: d.viewerCount }); });
   conn.on(WebcastEvent.STREAM_END, () => setStatus({ state: 'ended', message: 'Live telah berakhir' }));
   conn.on('disconnected', () => { if (status.state === 'connected') setStatus({ state: 'disconnected', message: 'Terputus dari live' }); });
   conn.on('error', (e) => console.warn('[TikTok] error:', e?.message || e));
