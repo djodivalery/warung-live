@@ -1,5 +1,6 @@
 // Warung Nusantara Live — overlay game 3D (Three.js)
 import * as THREE from 'three';
+import { sfx } from './sfx.js';
 
 const socket = io();
 const params = new URLSearchParams(location.search);
@@ -394,6 +395,7 @@ function addOrder(user, nickname, itemId) {
   else orders.push(o);
   const el = document.querySelector(`.menu-item[data-id="${item.id}"]`);
   if (el) { el.classList.remove('hot'); void el.offsetWidth; el.classList.add('hot'); }
+  sfx.order();
   renderOrders();
   return true;
 }
@@ -407,7 +409,7 @@ function assignCustomers() {
 }
 
 const speed = () => (giftBoost > 0 ? 3 : likeBoost > 0 ? 2 : 1);
-let renderTimer = 0;
+let renderTimer = 0, sizzleTimer = 0;
 
 function updateGame(dt) {
   likeBoost = Math.max(0, likeBoost - dt); giftBoost = Math.max(0, giftBoost - dt);
@@ -418,6 +420,7 @@ function updateGame(dt) {
     wokFood.visible = true; wokFood.material.color.set(active.item.color);
     active.progress += (dt * speed()) / active.item.cook;
     active.customer.drawBubble(Math.min(1, active.progress));
+    if ((sizzleTimer -= dt) <= 0) { sfx.sizzle(); sizzleTimer = 0.55; }
     if (Math.random() < dt * 8) spawnSprite(TEX.spark, new THREE.Vector3(0.75 + rand(-0.2, 0.2), 2.05, rand(-0.1, 0.2)), new THREE.Vector3(rand(-0.5, 0.5), rand(1, 2), 0), { life: 0.5, size: 0.12, gravity: -3 });
     if (active.progress >= 1) serveOrder(active);
   } else wokFood.visible = false;
@@ -443,7 +446,7 @@ function updateFlying(dt) {
     const f = flying[i]; f.t = Math.min(1, f.t + dt / 0.75);
     const p = f.start.clone().lerp(f.end, f.t); p.y += Math.sin(f.t * Math.PI) * 1.4;
     f.food.position.copy(p); f.food.rotation.y += dt * 8;
-    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); flying.splice(i, 1); }
+    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); flying.splice(i, 1); }
   }
 }
 
@@ -528,6 +531,7 @@ socket.on('reply', (d) => {
 });
 socket.on('like', (d) => {
   const n = Math.max(1, d.count || 1);
+  sfx.like();
   likeBoost = Math.min(30, likeBoost + n * 0.35);
   addPoints(d.uniqueId || d.nickname, d.nickname || d.uniqueId, n * 0.2);
   const p = new THREE.Vector3(rand(-2, 2), 2.5, 1.5);
@@ -542,9 +546,10 @@ socket.on('gift', (d) => {
   toast(`🎁 ${name} kirim ${d.giftName}${d.count > 1 ? ' x' + d.count : ''}! TURBO 🔥`);
   chatMsg(`<b>🎁 ${esc(name)}</b> mengirim ${esc(d.giftName)} x${d.count || 1}`, 'event');
   say(pick([`Waduh makasih banyak kak ${name} atas ${d.giftName}-nya! Kompor langsung TURBO 🔥`, `Kak ${name} sultan! Makasih ${d.giftName}-nya, pesananmu jadi prioritas 👑`, `Mantap kak ${name}! ${d.giftName} diterima, masak makin ngebut! 🚀`]), name, `mengirim ${d.giftName}`, true);
+  sfx.gift();
   confetti(Math.min(120, 30 + diamonds * 3)); cheer = 2.2;
 });
-socket.on('follow', (d) => { const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5); });
+socket.on('follow', (d) => { sfx.follow(); const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5); });
 socket.on('share', (d) => { const n = d.nickname || d.uniqueId; chatMsg(`<b>${esc(n)}</b> membagikan live 🔁`, 'event'); addPoints(d.uniqueId || n, n, 5); });
 socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
 socket.on('game:reset', () => { state.lb = {}; state.omzet = 0; state.served = 0; save(); renderLeaderboard(); $('served').textContent = '0'; $('omzet').textContent = rp(0); });
