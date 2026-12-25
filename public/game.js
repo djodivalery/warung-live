@@ -549,17 +549,28 @@ socket.on('like', (d) => {
   const p = new THREE.Vector3(rand(-2, 2), 2.5, 1.5);
   for (let i = 0; i < Math.min(n, 6); i++) spawnSprite(TEX.heart, p, new THREE.Vector3(rand(-0.6, 0.6), rand(1.5, 2.5), 0), { life: 1.6, size: 0.3 });
 });
+let giftTimer = null;
+function showGiftBanner(name, giftName, count, diamonds) {
+  $('gb-name').textContent = name;
+  $('gb-gift').textContent = `🎁 ${giftName}${count > 1 ? ' x' + count : ''} (${diamonds} 💎) • TURBO x3 🔥`;
+  $('gift-banner').classList.remove('hidden');
+  clearTimeout(giftTimer);
+  giftTimer = setTimeout(() => $('gift-banner').classList.add('hidden'), diamonds >= 20 ? 4500 : 3200);
+}
 socket.on('gift', (d) => {
   const name = d.nickname || d.uniqueId, user = d.uniqueId || name;
-  const diamonds = Math.max(1, d.diamonds || 1);
+  const diamonds = Math.max(1, d.diamonds || 1), count = d.count || 1, big = diamonds >= 20;
   giftBoost = Math.min(60, giftBoost + 4 + diamonds * 1.5);
   vipUsers.set(user, Date.now() + 5 * 60_000);
   addPoints(user, name, 20 + diamonds * 5);
-  toast(`🎁 ${name} kirim ${d.giftName}${d.count > 1 ? ' x' + d.count : ''}! TURBO 🔥`);
-  chatMsg(`<b>🎁 ${esc(name)}</b> mengirim ${esc(d.giftName)} x${d.count || 1}`, 'event');
+  showGiftBanner(name, d.giftName, count, diamonds);
+  toast(`🎁 ${name} kirim ${d.giftName}${count > 1 ? ' x' + count : ''}! TURBO 🔥`);
+  chatMsg(`<b>🎁 ${esc(name)}</b> mengirim ${esc(d.giftName)} x${count}`, 'event');
   say(pick([`Waduh makasih banyak kak ${name} atas ${d.giftName}-nya! Kompor langsung TURBO 🔥`, `Kak ${name} sultan! Makasih ${d.giftName}-nya, pesananmu jadi prioritas 👑`, `Mantap kak ${name}! ${d.giftName} diterima, masak makin ngebut! 🚀`]), name, `mengirim ${d.giftName}`, true);
-  sfx.gift();
-  confetti(Math.min(120, 30 + diamonds * 3)); cheer = 2.2;
+  sfx.gift(big);
+  for (let i = 0; i < (big ? 16 : 8); i++) spawnSprite(TEX.coin, new THREE.Vector3(rand(-1.8, 1.8), 3.2, rand(-0.4, 0.8)), new THREE.Vector3(rand(-1.5, 1.5), rand(2, 4.5), rand(-0.5, 1)), { life: 1.8, size: 0.32, gravity: -5 });
+  confetti(Math.min(150, 35 + diamonds * 3));
+  cheer = big ? 3.5 : 2.2;
 });
 socket.on('follow', (d) => { sfx.follow(); const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5); });
 socket.on('share', (d) => { const n = d.nickname || d.uniqueId; chatMsg(`<b>${esc(n)}</b> membagikan live 🔁`, 'event'); addPoints(d.uniqueId || n, n, 5); });

@@ -83,3 +83,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1a0f2e; f
 #conn { position: absolute; bottom: 4px; right: 6px; font-size: .75em; background: rgba(0,0,0,.6); padding: .1em .6em; border-radius: 999px; transition: opacity .3s; }
 #sound-btn { position: absolute; bottom: 4px; left: 6px; pointer-events: auto; cursor: pointer; font: inherit; font-size: .8em; font-weight: 700;
   background: var(--yellow); color: var(--dark); border: 2px solid #fff; border-radius: 999px; padding: .15em .8em; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+#gift-banner { position: absolute; top: 22%; left: 50%; transform: translate(-50%, -50%) scale(1); z-index: 15; text-align: center;
+  background: linear-gradient(135deg, #ffbe0b, #ff006e, #8338ec); color: #fff; border: 4px solid #fff; border-radius: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * .7) calc(var(--u) * 1.5); box-shadow: 0 0 35px rgba(255, 190, 11, .85), 0 10px 25px rgba(0,0,0,.5);
+  transition: opacity .25s, transform .25s; pointer-events: none; max-width: 88vw; }
+.gb-crown { font-size: .95em; font-weight: 800; color: #fff7c2; letter-spacing: .05em; text-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.gb-name { font-size: 1.75em; font-weight: 800; line-height: 1.1; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.gb-gift { font-size: 1.1em; font-weight: 700; color: #fff7c2; }

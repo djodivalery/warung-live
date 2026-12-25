@@ -97,9 +97,10 @@ export const sfx = {
   like() {
     tone(580, 0.09, { type: 'sine', vol: 0.18, slideTo: 880 });
   },
-  /** Gift masuk (fanfare) */
-  gift() {
-    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.32, delay: i * 0.07 }));
+  /** Gift masuk (fanfare, lebih megah untuk gift besar) */
+  gift(big = false) {
+    const notes = big ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046];
+    notes.forEach((f, i) => tone(f, big ? 0.3 : 0.24, { type: 'triangle', vol: 0.34, delay: i * 0.065 }));
   },
   /** Follow baru */
   follow() {
