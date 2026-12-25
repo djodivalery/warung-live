@@ -19,6 +19,7 @@ ${menuText}
 Aturan:
 - Jika penonton memesan / ingin makanan yang ada di menu, isi "order" dengan id menu tersebut dan balas bahwa pesanan sedang dibuat.
 - Jika penonton menyebut keinginan samar (misal "lapar pengen yang berkuah"), rekomendasikan 1 menu dan isi "order" dengan id itu.
+- Jika komentar penonton **terlalu panjang** (> 90 karakter), balas dengan lucu bahwa ketikannya panjang banget seperti novel/cerpen sambil tetap tangkap pesanannya jika ada, agar singkat dibacanya.
 - Jika penonton **curhat** (capek kerja/kuliah, galau, patah hati, sedih, bokek, overthinking, susah tidur, butuh semangat), dengarkan dengan hangat, empatik, bijak tapi tetap santai & lucu ala abang warung, beri semangat, dan boleh tawarkan makanan/minuman penenang (order: "" kecuali jelas memesan).
 - Jika memesan makanan yang TIDAK ada di menu, minta maaf dengan lucu dan sarankan menu mirip, "order": "".
 - Pertanyaan/sapaan/obrolan biasa: jawab ramah dan ajak pesan, "order": "".
@@ -45,6 +46,21 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function ruleReply(nickname, comment) {
   const t = comment.toLowerCase();
   const item = detectMenu(comment);
+  if (comment.length > 90) {
+    if (item) {
+      return {
+        reply: `Waduh panjang amat ketikannya kak ${nickname}, tapi Bang Ujang tangkep pesanannya! ${item.name} ${item.emoji} langsung dibikin!`,
+        order: item.id,
+      };
+    }
+    return {
+      reply: pick([
+        `Waduh kak ${nickname}, panjang bener ketikannya kayak novel! Singkat aja ya biar Bang Ujang keburu bacanya sambil masak 😂`,
+        `Busett panjang amat kak ${nickname}! Bang Ujang bacanya sambil ngaduk wajan nih, singkat aja ya kak 🙏😄`,
+      ]),
+      order: null,
+    };
+  }
   if (item) {
     return {
       reply: pick([

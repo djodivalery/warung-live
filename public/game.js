@@ -513,8 +513,9 @@ function updateSpeech(dt) {
   $('bubble').classList.remove('hidden');
   if (TTS && 'speechSynthesis' in window) {
     const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    const spoken = next.to && next.comment
-      ? `Komentar dari ${clean(next.to)}, ${clean(next.comment)}. ${clean(next.text)}`
+    const cText = clean(next.comment);
+    const spoken = next.to && cText
+      ? (cText.length > 75 ? `Komentar panjang dari ${clean(next.to)}. ${clean(next.text)}` : `Komentar dari ${clean(next.to)}, ${cText}. ${clean(next.text)}`)
       : clean(next.text);
     const u = new SpeechSynthesisUtterance(spoken);
     if (ttsVoice) { u.voice = ttsVoice; u.lang = ttsVoice.lang; } else { u.lang = 'id-ID'; }
