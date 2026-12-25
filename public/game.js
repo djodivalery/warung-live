@@ -592,7 +592,7 @@ socket.on('game:reset', () => { state.lb = {}; state.omzet = 0; state.served = 0
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
 // promosi otomatis kalau chat sepi
-const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompor Bang Ujang makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Laper? Mie ayam, sate, martabak, semua ada! Ketik aja namanya!'];
+const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompor Bang Joday makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Laper? Mie ayam, sate, martabak, semua ada! Ketik aja namanya!'];
 setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking && speechQueue.length === 0) { say(pick(PROMO)); lastActivity = performance.now() - 5000; } }, 3000);
 
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)

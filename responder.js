@@ -4,7 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 import { MENU, detectMenu, rupiah } from './menu.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
-const SELLER = process.env.SELLER_NAME || 'Bang Ujang';
+const SELLER = process.env.SELLER_NAME || 'Bang Joday';
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
 
 const menuText = MENU.map((m) => `- ${m.id}: ${m.name} (${rupiah(m.price)})`).join('\n');
@@ -49,14 +49,14 @@ export function ruleReply(nickname, comment) {
   if (comment.length > 90) {
     if (item) {
       return {
-        reply: `Waduh panjang amat ketikannya kak ${nickname}, tapi Bang Ujang tangkep pesanannya! ${item.name} ${item.emoji} langsung dibikin!`,
+        reply: `Waduh panjang amat ketikannya kak ${nickname}, tapi Bang Joday tangkep pesanannya! ${item.name} ${item.emoji} langsung dibikin!`,
         order: item.id,
       };
     }
     return {
       reply: pick([
-        `Waduh kak ${nickname}, panjang bener ketikannya kayak novel! Singkat aja ya biar Bang Ujang keburu bacanya sambil masak 😂`,
-        `Busett panjang amat kak ${nickname}! Bang Ujang bacanya sambil ngaduk wajan nih, singkat aja ya kak 🙏😄`,
+        `Waduh kak ${nickname}, panjang bener ketikannya kayak novel! Singkat aja ya biar Bang Joday keburu bacanya sambil masak 😂`,
+        `Busett panjang amat kak ${nickname}! Bang Joday bacanya sambil ngaduk wajan nih, singkat aja ya kak 🙏😄`,
       ]),
       order: null,
     };
@@ -72,15 +72,15 @@ export function ruleReply(nickname, comment) {
     };
   }
   if (/\b(putus|patah hati|galau|sedih|nangis|ditinggal|kangen|rindu|jomblo|kesepian|sakit hati|mantan)\b/.test(t))
-    return { reply: pick([`Waduh sini duduk dulu kak ${nickname}, Bang Ujang dengerin! Sakit hati itu sementara, perut kenyang itu utama ❤️`, `Sabar ya kak ${nickname}, jodoh mah gak kemana. Sambil move on, jajan di warung yuk! 🤗`]), order: null };
+    return { reply: pick([`Waduh sini duduk dulu kak ${nickname}, Bang Joday dengerin! Sakit hati itu sementara, perut kenyang itu utama ❤️`, `Sabar ya kak ${nickname}, jodoh mah gak kemana. Sambil move on, jajan di warung yuk! 🤗`]), order: null };
   if (/\b(capek|lelah|pegel|penat|kerja|tugas|kuliah|skripsi|lembur|pusing|stres|stress)\b/.test(t))
     return { reply: pick([`Sini istirahat dulu kak ${nickname}, tarik napas! Yang penting udah berusaha, makan enak dulu biar semangat 💪`, `Semangat kak ${nickname}! Kerja boleh keras, tapi jangan lupa makan biar gak tumbang 🍛`]), order: null };
   if (/\b(bokek|ga ada duit|gak ada duit|gk ada duit|miskin|tanggal tua|kere|kosong dompet)\b/.test(t))
-    return { reply: `Santai kak ${nickname}, di warung Bang Ujang ini gratis kok pesannya, ini kan game 😄 Semoga rezekinya lancar terus ya! 🙏`, order: null };
+    return { reply: `Santai kak ${nickname}, di warung Bang Joday ini gratis kok pesannya, ini kan game 😄 Semoga rezekinya lancar terus ya! 🙏`, order: null };
   if (/\b(gabut|bosan|bosen|insomnia|begadang|gak bisa tidur|ga bisa tidur|gk bisa tidur|ngantuk)\b/.test(t))
-    return { reply: `Nemenin Bang Ujang jaga warung aja kak ${nickname}! Daripada overthinking, mending pesan Es Teh atau Mie Ayam 😁`, order: null };
+    return { reply: `Nemenin Bang Joday jaga warung aja kak ${nickname}! Daripada overthinking, mending pesan Es Teh atau Mie Ayam 😁`, order: null };
   if (/\b(curhat|cerita|masalah|bingung|takut|kecewa|marah|kesel|kesal|overthinking|berat|hancur)\b/.test(t))
-    return { reply: pick([`Cerita aja kak ${nickname}, Bang Ujang siap dengerin sambil ngaduk wajan! Pelan-pelan, semua pasti ada jalannya 🙏`, `Sini kak ${nickname}, jangan dipendem sendiri. Semangat terus ya, badai pasti berlalu! 🔥`]), order: null };
+    return { reply: pick([`Cerita aja kak ${nickname}, Bang Joday siap dengerin sambil ngaduk wajan! Pelan-pelan, semua pasti ada jalannya 🙏`, `Sini kak ${nickname}, jangan dipendem sendiri. Semangat terus ya, badai pasti berlalu! 🔥`]), order: null };
   if (/\b(menu|jual apa|ada apa)\b/.test(t))
     return { reply: `Kak ${nickname}, ada ${MENU.slice(0, 6).map((m) => m.name).join(', ')} dan lain-lain. Ketik nama makanannya ya!`, order: null };
   if (/\b(harga|berapa|brp)\b/.test(t))
@@ -93,7 +93,7 @@ export function ruleReply(nickname, comment) {
   }
   return {
     reply: pick([
-      `Makasih udah mampir kak ${nickname}! Boleh pesan makanan atau curhat aja ke Bang Ujang 🙏`,
+      `Makasih udah mampir kak ${nickname}! Boleh pesan makanan atau curhat aja ke Bang Joday 🙏`,
       `Siap kak ${nickname}! Jangan lupa tap-tap layar biar masaknya makin cepat 🔥`,
       `Hehe iya kak ${nickname}, sambil ngobrol pesan ${pick(MENU).name} yuk!`,
     ]),

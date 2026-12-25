@@ -1,6 +1,6 @@
 # 🍢 Warung Nusantara Live — Game TikTok Live Penjual Makanan
 
-Game 3D interaktif untuk TikTok Live. Penonton **mengetik nama makanan di komentar**, lalu penjual ("Bang Ujang")
+Game 3D interaktif untuk TikTok Live. Penonton **mengetik nama makanan di komentar**, lalu penjual ("Bang Joday")
 **membalas otomatis** pakai AI Gemini, memasak pesanan, dan menyajikannya ke pelanggan yang membawa nama penonton.
 
 ## Fitur
@@ -35,7 +35,7 @@ Game 3D interaktif untuk TikTok Live. Penonton **mengetik nama makanan di koment
 | `GEMINI_API_KEY` | API key Gemini. Kosongkan = mode kata kunci saja |
 | `GEMINI_MODEL` | Default `gemini-helium` |
 | `TIKTOK_USERNAME` | Opsional: langsung connect saat server menyala |
-| `SELLER_NAME` | Nama penjual di AI (default Bang Ujang) |
+| `SELLER_NAME` | Nama penjual di AI (default Bang Joday) |
 | `PORT` | Default 3000 |
 
 Menu & harga bisa diubah di `menu.js`. Gaya bicara penjual diatur di prompt pada `responder.js`.
