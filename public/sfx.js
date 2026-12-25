@@ -2,24 +2,49 @@
 const muted = new URLSearchParams(location.search).get('mute') === '1';
 let ctx = null;
 let noiseBuf = null;
+const listeners = new Set();
 
-function ensureCtx() {
+export function onAudioState(fn) {
+  listeners.add(fn);
+  fn(audioState());
+}
+export function audioState() {
+  if (muted) return 'muted';
+  if (!ctx) return 'locked';
+  return ctx.state === 'running' ? 'ready' : 'locked';
+}
+function notify() {
+  const st = audioState();
+  listeners.forEach((fn) => fn(st));
+}
+
+export async function unlockAudio() {
   if (muted) return null;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    ctx.onstatechange = notify;
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state === 'suspended') {
+    try { await ctx.resume(); } catch {}
+  }
+  notify();
   return ctx;
 }
 
-// Buka kunci audio pada interaksi pertama (dibutuhkan sebagian browser)
-['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, () => ensureCtx(), { once: true, passive: true }));
+// Coba aktifkan otomatis (berhasil di OBS/Live Studio), dan buka kunci saat klik/sentuh/tombol pertama.
+unlockAudio();
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) =>
+  addEventListener(ev, () => unlockAudio(), { passive: true })
+);
 
-function tone(freq, dur, { type = 'sine', vol = 0.12, delay = 0, slideTo = null } = {}) {
-  const c = ensureCtx();
-  if (!c || c.state !== 'running') return;
+function tone(freq, dur, { type = 'sine', vol = 0.3, delay = 0, slideTo = null } = {}) {
+  if (muted) return;
+  if (!ctx) unlockAudio();
+  const c = ctx;
+  if (!c) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
   const t = c.currentTime + delay;
   const osc = c.createOscillator();
   const gain = c.createGain();
@@ -37,49 +62,48 @@ function tone(freq, dur, { type = 'sine', vol = 0.12, delay = 0, slideTo = null 
 export const sfx = {
   /** Pesanan baru masuk */
   order() {
-    tone(523, 0.09, { type: 'triangle', vol: 0.1 });
-    tone(659, 0.12, { type: 'triangle', vol: 0.1, delay: 0.07 });
+    tone(523, 0.11, { type: 'triangle', vol: 0.28 });
+    tone(659, 0.14, { type: 'triangle', vol: 0.28, delay: 0.08 });
   },
   /** Bel dapur + koin saat makanan disajikan */
   serve() {
-    tone(1318, 0.28, { type: 'sine', vol: 0.12 });
-    tone(1975, 0.35, { type: 'sine', vol: 0.08, delay: 0.06 });
-    tone(1568, 0.18, { type: 'triangle', vol: 0.09, delay: 0.18 });
+    tone(1318, 0.3, { type: 'sine', vol: 0.32 });
+    tone(1975, 0.36, { type: 'sine', vol: 0.22, delay: 0.06 });
+    tone(1568, 0.2, { type: 'triangle', vol: 0.25, delay: 0.18 });
   },
   /** Desisan wajan halus saat memasak */
   sizzle() {
-    const c = ensureCtx();
-    if (!c || c.state !== 'running') return;
+    if (muted || !ctx || ctx.state !== 'running') return;
     if (!noiseBuf) {
-      noiseBuf = c.createBuffer(1, c.sampleRate * 0.25, c.sampleRate);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    const src = c.createBufferSource();
+    const src = ctx.createBufferSource();
     src.buffer = noiseBuf;
-    const filter = c.createBiquadFilter();
+    const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = 3400;
     filter.Q.value = 1.4;
-    const gain = c.createGain();
-    const t = c.currentTime;
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.035, t + 0.04);
+    gain.gain.linearRampToValueAtTime(0.09, t + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-    src.connect(filter).connect(gain).connect(c.destination);
+    src.connect(filter).connect(gain).connect(ctx.destination);
     src.start(t);
   },
   /** Like masuk */
   like() {
-    tone(580, 0.08, { type: 'sine', vol: 0.06, slideTo: 880 });
+    tone(580, 0.09, { type: 'sine', vol: 0.18, slideTo: 880 });
   },
   /** Gift masuk (fanfare) */
   gift() {
-    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.13, delay: i * 0.07 }));
+    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.32, delay: i * 0.07 }));
   },
   /** Follow baru */
   follow() {
-    tone(659, 0.12, { type: 'sine', vol: 0.09 });
-    tone(880, 0.18, { type: 'sine', vol: 0.09, delay: 0.09 });
+    tone(659, 0.12, { type: 'sine', vol: 0.25 });
+    tone(880, 0.18, { type: 'sine', vol: 0.25, delay: 0.09 });
   },
 };

@@ -1,6 +1,6 @@
 // Warung Nusantara Live — overlay game 3D (Three.js)
 import * as THREE from 'three';
-import { sfx } from './sfx.js';
+import { sfx, onAudioState, unlockAudio } from './sfx.js';
 
 const socket = io();
 const params = new URLSearchParams(location.search);
@@ -439,6 +439,8 @@ function serveOrder(o) {
   state.served++; state.omzet += o.item.price; save();
   addPoints(o.user, o.nickname, 10);
   $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
+onAudioState((st) => $('sound-btn').classList.toggle('hidden', st !== 'locked'));
+$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
 }
 const flying = [];
 function updateFlying(dt) {
@@ -499,9 +501,12 @@ function updateSpeech(dt) {
   $('bubble-text').textContent = next.text;
   $('bubble').classList.remove('hidden');
   if (TTS && 'speechSynthesis' in window && speechQueue.length < 4) {
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(next.text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
-    u.lang = 'id-ID'; u.rate = 1.1; speechSynthesis.speak(u);
+    const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('id'));
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 1.1;
+    setTimeout(() => speechSynthesis.speak(u), 30);
   }
 }
 function positionBubble() {
