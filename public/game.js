@@ -4,7 +4,11 @@ import { sfx, onAudioState, unlockAudio } from './sfx.js';
 
 const socket = io();
 const params = new URLSearchParams(location.search);
-const TTS = params.get('tts') === '1';
+const TTS = params.get('tts') !== '0' && params.get('mute') !== '1';
+let ttsVoice = null;
+function pickVoice() { if ('speechSynthesis' in window) ttsVoice = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('id')) || null; }
+pickVoice();
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = pickVoice;
 const DEMO = params.get('demo') === '1';
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -440,7 +444,7 @@ function serveOrder(o) {
   addPoints(o.user, o.nickname, 10);
   $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 onAudioState((st) => $('sound-btn').classList.toggle('hidden', st !== 'locked'));
-$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
+$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); if (TTS && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('Warung Nusantara siap melayani!'); if (ttsVoice) u.voice = ttsVoice; else u.lang = 'id-ID'; speechSynthesis.speak(u); } };
 }
 const flying = [];
 function updateFlying(dt) {
@@ -502,10 +506,13 @@ function updateSpeech(dt) {
   $('bubble').classList.remove('hidden');
   if (TTS && 'speechSynthesis' in window && speechQueue.length < 4) {
     if (speechSynthesis.speaking) speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(next.text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
-    const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('id'));
-    if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 1.1;
+    const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+    const spoken = next.to && next.comment
+      ? `Komentar dari ${clean(next.to)}, ${clean(next.comment)}. ${clean(next.text)}`
+      : clean(next.text);
+    const u = new SpeechSynthesisUtterance(spoken);
+    if (ttsVoice) { u.voice = ttsVoice; u.lang = ttsVoice.lang; } else { u.lang = 'id-ID'; }
+    u.rate = 1.08;
     setTimeout(() => speechSynthesis.speak(u), 30);
   }
 }
