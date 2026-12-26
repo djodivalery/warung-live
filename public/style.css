@@ -18,7 +18,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1a0f2e; f
   background: linear-gradient(135deg, #e63946, #c1121f); border: 3px solid var(--yellow); border-radius: calc(var(--u) * 1.2);
   padding: calc(var(--u) * .5) calc(var(--u) * 1); box-shadow: 0 6px 0 #7a0c14, 0 10px 30px rgba(0,0,0,.4); }
 .brand-title { font-weight: 800; font-size: 1.38em; white-space: nowrap; letter-spacing: .04em; line-height: 1; text-shadow: 0 3px 0 #7a0c14; color: #fff; }
-.brand-sub { font-size: .8em; white-space: nowrap; color: var(--yellow); font-weight: 700; }
+.brand { min-width: 0; }
+.brand-sub { font-size: .74em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--yellow); font-weight: 700; }
 .stats { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: calc(var(--u) * .3); }
 .stat { background: rgba(0,0,0,.25); border-radius: 999px; padding: .1em .45em; font-size: .84em; white-space: nowrap; }
 .stat b { margin-left: .25em; }
