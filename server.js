@@ -23,8 +23,8 @@ const io = new Server(server);
 // ---------------- Antrian komentar -> AI (batch) ----------------
 const pending = [];
 const lastSeen = new Map(); // cooldown per penonton
-const COOLDOWN_MS = 3500;
-const MAX_BACKLOG = 6;
+const COOLDOWN_MS = 1200;
+const MAX_BACKLOG = 12;
 const BATCH = 6;
 let seq = 0;
 let busy = false;
@@ -42,6 +42,7 @@ function onChat({ uniqueId, nickname, comment, avatar }) {
   pending.push({ id: String(++seq), user, nickname: name, comment, avatar });
   // Jika chat sangat ramai, buang komentar lama agar balasan tetap terasa "live".
   while (pending.length > MAX_BACKLOG) pending.shift();
+  pump();
 }
 
 async function pump() {
@@ -59,7 +60,7 @@ async function pump() {
     busy = false;
   }
 }
-setInterval(pump, 700);
+setInterval(pump, 250);
 
 // ---------------- Koneksi TikTok Live ----------------
 let conn = null;

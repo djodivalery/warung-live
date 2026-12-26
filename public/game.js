@@ -623,7 +623,9 @@ function updateSpeech(dt) {
   if (speaking) {
     speaking.age += dt;
     speaking.left -= dt;
-    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 7)) return;
+    const doneSpeaking = !TTS || (!ttsBusy && speaking.age > 0.6);
+    if (speechQueue.length > 0 && doneSpeaking && speaking.age > 1.2) speaking.left = 0;
+    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 6)) return;
     speaking = null; ttsBusy = false; $('bubble').classList.add('hidden'); return;
   }
   const next = speechQueue.shift(); if (!next) return;

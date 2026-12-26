@@ -111,13 +111,16 @@ export async function replyBatch(batch) {
   if (ai) {
     try {
       const input = 'Komentar penonton:\n' + JSON.stringify(batch.map(({ id, nickname, comment }) => ({ id, nama: nickname, komentar: comment })));
-      const res = await ai.interactions.create({
-        model: MODEL,
-        system_instruction: SYSTEM,
-        input,
-        store: false,
-        response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
-      });
+      const res = await Promise.race([
+        ai.interactions.create({
+          model: MODEL,
+          system_instruction: SYSTEM,
+          input,
+          store: false,
+          response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
+        }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('AI timeout 4s')), 4000)),
+      ]);
       const arr = JSON.parse(res.output_text || '[]');
       for (const r of arr) {
         if (!r?.id || !r.reply) continue;
