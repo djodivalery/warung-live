@@ -4,18 +4,7 @@ import { sfx, onAudioState, unlockAudio } from './sfx.js';
 
 const socket = io();
 const params = new URLSearchParams(location.search);
-const TTS = params.get('tts') !== '0' && params.get('mute') !== '1';
-let ttsVoice = null;
-let ttsFallbackVoice = null;
-function pickVoice() {
-  if (!('speechSynthesis' in window)) return;
-  const voices = speechSynthesis.getVoices();
-  const idVoices = voices.filter((x) => x.lang.toLowerCase().startsWith('id'));
-  ttsVoice = idVoices.find((x) => x.localService) || idVoices[0] || null;
-  ttsFallbackVoice = idVoices.find((x) => x !== ttsVoice) || voices.find((x) => x.localService) || null;
-}
-pickVoice();
-if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = pickVoice;
+const TTS = params.get('tts') === '1';
 const DEMO = params.get('demo') === '1';
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -536,7 +525,7 @@ function serveOrder(o) {
   addPoints(o.user, o.nickname, 10);
   $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 onAudioState((st) => $('sound-btn').classList.toggle('hidden', st !== 'locked'));
-$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); if (TTS && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('Warung Nusantara siap melayani!'); if (ttsVoice) u.voice = ttsVoice; else u.lang = 'id-ID'; speechSynthesis.speak(u); } };
+$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
 }
 const flying = [];
 function updateFlying(dt) {
@@ -611,44 +600,25 @@ function toast(text, cls = '') {
 
 // ---------- gelembung bicara penjual ----------
 const speechQueue = [];
-let speaking = null, cooking = false, cheer = 0, ttsBusy = false, ttsWatchdog = null;
-if ('speechSynthesis' in window) {
-  setInterval(() => { if (speechSynthesis.speaking && speechSynthesis.paused) speechSynthesis.resume(); }, 4000);
-}
+let speaking = null, cooking = false, cheer = 0;
 function say(text, to = '', comment = '', priority = false) {
   const item = { text, to, comment };
   priority ? speechQueue.unshift(item) : speechQueue.push(item);
-  while (speechQueue.length > 8) speechQueue.splice(priority ? 8 : 0, 1); // buang yang terlama
+  while (speechQueue.length > 12) speechQueue.splice(priority ? 12 : 0, 1); // buang yang terlama
 }
 function updateSpeech(dt) {
-  if (speaking) {
-    speaking.age += dt;
-    speaking.left -= dt;
-    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 12)) return;
-    speaking = null; ttsBusy = false; $('bubble').classList.add('hidden'); return;
-  }
+  if (speaking && (speaking.left -= dt) > 0) return;
+  if (speaking) { speaking = null; $('bubble').classList.add('hidden'); return; }
   const next = speechQueue.shift(); if (!next) return;
-  const fast = speechQueue.length > 3 ? 0.65 : 1;
-  speaking = { ...next, age: 0, left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast };
+  const fast = speechQueue.length > 4 ? 0.55 : 1;
+  speaking = { ...next, left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast };
   $('bubble-to').innerHTML = next.to ? `@${esc(next.to)} <small>${esc(next.comment).slice(0, 50)}</small>` : '';
   $('bubble-text').textContent = next.text;
   $('bubble').classList.remove('hidden');
-  if (TTS && 'speechSynthesis' in window) {
-    const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    const cText = clean(next.comment);
-    const spoken = next.to && cText
-      ? (cText.length > 75 ? `Komentar panjang dari ${clean(next.to)}. ${clean(next.text)}` : `Komentar dari ${clean(next.to)}, ${cText}. ${clean(next.text)}`)
-      : clean(next.text);
-    const u = new SpeechSynthesisUtterance(spoken);
-    if (ttsVoice) { u.voice = ttsVoice; u.lang = ttsVoice.lang; } else { u.lang = 'id-ID'; }
-    u.rate = speechQueue.length > 2 ? 1.2 : 1.08;
-    ttsBusy = true;
-    clearTimeout(ttsWatchdog);
-    ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 12000);
-    u.onend = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
-    u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); if (ttsFallbackVoice && ttsVoice !== ttsFallbackVoice) ttsVoice = ttsFallbackVoice; };
-    if (speechSynthesis.speaking) speechSynthesis.cancel();
-    setTimeout(() => speechSynthesis.speak(u), 50);
+  if (TTS && 'speechSynthesis' in window && speechQueue.length < 4) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(next.text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
+    u.lang = 'id-ID'; u.rate = 1.1; speechSynthesis.speak(u);
   }
 }
 function positionBubble() {
