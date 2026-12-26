@@ -237,9 +237,9 @@ for (const lx of [-1.4, 0, 1.4]) {
 }
 // 3 Kursi Khusus Top 3 Pemberi Gift (sejajar, jenis kursi berbeda, tanpa meja kecil)
 const VIP_CHAIR_CFG = [
-  { rank: 1, medal: '🥇', x: 2.85, z: 1.45, rot: -0.45, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
-  { rank: 2, medal: '🥈', x: -2.85, z: 1.85, rot: 0.45, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
-  { rank: 3, medal: '🥉', x: 2.85, z: 2.55, rot: -0.35, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
+  { rank: 1, medal: '🥇', x: 2.55, z: 2.35, rot: -0.35, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
+  { rank: 2, medal: '🥈', x: -2.55, z: 2.35, rot: 0.35, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
+  { rank: 3, medal: '🥉', x: -2.7, z: 1.0, rot: 0.55, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
 ];
 const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
   const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
