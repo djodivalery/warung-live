@@ -49,7 +49,8 @@
       <button class="alt" id="gift2">🍩 Gift Donut (30)</button>
       <button class="alt" id="follow">➕ Follow</button>
       <label><input type="checkbox" id="demo" /> Mode demo otomatis</label>
-      <button class="alt" id="reset">🔄 Reset leaderboard</button>
+      <button class="alt" id="resetSales">💰 Reset uang & porsi</button>
+      <button class="alt" id="reset">🔄 Reset semua</button>
     </div>
     <p class="muted">Overlay untuk TikTok Live Studio / OBS: <code id="overlayUrl"></code> (ukuran 1080×1920). Tambah <code>?tts=1</code> agar penjual bersuara.</p>
   </section>
@@ -86,7 +87,8 @@
   $('gift1').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Rose', diamonds: 1 });
   $('gift2').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Donut', diamonds: 30 });
   $('follow').onclick = () => s.emit('sim:follow', { user: user() });
-  $('reset').onclick = () => confirm('Reset leaderboard & omzet?') && s.emit('game:reset');
+  $('resetSales').onclick = () => confirm('Reset uang & jumlah porsi saja (Top 3 Sultan & leaderboard tetap)?') && s.emit('game:resetSales');
+  $('reset').onclick = () => confirm('Reset SEMUA (leaderboard, kursi Sultan, uang, & porsi)?') && s.emit('game:reset');
 
   const names = ['budi_santoso', 'sitinur', 'agus.ganteng', 'mbak_rina', 'dedek_gemoy', 'joko99', 'putri.ayu', 'rizky_ff'];
   const lines = ['pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah', 'martabak coklat keju', 'ada pizza ga bang?', 'bang menu apa aja', 'gado gado 1', 'rendang mantap'];

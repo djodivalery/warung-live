@@ -156,6 +156,7 @@ io.on('connection', (socket) => {
   socket.on('sim:gift', (d) => io.emit('gift', { uniqueId: d.user, nickname: d.user, giftName: d.giftName || 'Rose', count: 1, diamonds: d.diamonds || 1 }));
   socket.on('sim:follow', (d) => io.emit('follow', { uniqueId: d.user, nickname: d.user }));
   socket.on('game:reset', () => io.emit('game:reset'));
+  socket.on('game:resetSales', () => io.emit('game:resetSales'));
 });
 
 server.listen(PORT, () => {

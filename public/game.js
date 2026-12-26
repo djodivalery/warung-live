@@ -781,7 +781,17 @@ socket.on('gift', (d) => {
 });
 socket.on('follow', (d) => { sfx.follow(); const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5, d.avatar); });
 socket.on('share', (d) => { const n = d.nickname || d.uniqueId; chatMsg(`<b>${esc(n)}</b> membagikan live 🔁`, 'event'); addPoints(d.uniqueId || n, n, 5, d.avatar); });
+let lastWelcome = 0;
+socket.on('member', (d) => {
+  const n = d?.nickname || d?.uniqueId; if (!n) return;
+  const now = performance.now();
+  if (now - lastWelcome < 15000) return;
+  lastWelcome = now;
+  chatMsg(`<b>👋 ${esc(n)}</b> mampir ke warung`, 'event');
+  if (!speaking && speechQueue.length === 0) say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung Bang Joday 😁`);
+});
 socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
+socket.on('game:resetSales', () => { state.omzet = 0; state.served = 0; save(); $('served').textContent = '0'; $('omzet').textContent = rp(0); toast('💰 Uang & porsi di-reset ke 0!', 'follow'); });
 socket.on('game:reset', () => { state.lb = {}; state.gifters = {}; state.omzet = 0; state.served = 0; state.goalLikes = 0; save(); renderLeaderboard(); renderVipChairs(); $('served').textContent = '0'; $('omzet').textContent = rp(0); });
 
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
@@ -803,6 +813,23 @@ if (DEMO) {
 }
 
 // ============================== LOOP ANIMASI ==============================
+// Cuaca pasar malam (cerah <-> gerimis ringan setiap ~75 detik)
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(260 * 3);
+for (let i = 0; i < 260; i++) { rainPos[i * 3] = rand(-6, 6); rainPos[i * 3 + 1] = rand(0, 9); rainPos[i * 3 + 2] = rand(-4, 5); }
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainDrops = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x9ad0ff, size: 0.06, transparent: true, opacity: 0.55 }));
+rainDrops.visible = false; scene.add(rainDrops);
+let isRaining = false, weatherTimer = 45;
+function setRain(on) {
+  isRaining = on; rainDrops.visible = on;
+  scene.fog.color.setHex(on ? 0x262140 : 0x3d1f55);
+  if (on) {
+    toast('🌧️ Gerimis turun! Cocok makan Bakso & Soto hangat!', 'follow');
+    chatMsg('<b>🌧️ Cuaca:</b> Hujan gerimis turun di warung...', 'event');
+  }
+}
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -829,6 +856,15 @@ renderer.setAnimationLoop(() => {
     }
   }
   updateParticles(dt);
+  if ((weatherTimer -= dt) <= 0) { weatherTimer = 75; setRain(!isRaining); }
+  if (isRaining && !eatCutscene) {
+    const arr = rainGeo.attributes.position.array;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i] -= dt * 0.8; arr[i + 1] -= dt * 9.5;
+      if (arr[i + 1] < 0) { arr[i] = rand(-6, 6); arr[i + 1] = 9; }
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
 
   // api & lampu
   const fireScale = cooking ? 1 + speed() * 0.35 : 0.5;
