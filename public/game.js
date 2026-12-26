@@ -237,25 +237,36 @@ for (const lx of [-1.4, 0, 1.4]) {
 }
 // 3 Kursi Khusus Top 3 Pemberi Gift (sejajar, jenis kursi berbeda, tanpa meja kecil)
 const VIP_CHAIR_CFG = [
-  { rank: 1, medal: '🥇', x: 2.55, z: 2.35, rot: -0.35, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
-  { rank: 2, medal: '🥈', x: -2.55, z: 2.35, rot: 0.35, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
-  { rank: 3, medal: '🥉', x: -2.7, z: 1.0, rot: 0.55, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
+  { rank: 1, medal: '🥇', x: -2.55, z: 2.35, rot: 0.35, color: 0xffd166, bg: 'rgba(180,120,0,.94)', type: 'throne' },
+  { rank: 2, medal: '🥈', x: 2.55, z: 2.35, rot: -0.35, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
+  { rank: 3, medal: '🥉', x: 2.7, z: 1.0, rot: -0.55, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
 ];
 const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
   const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
   if (cfg.type === 'throne') {
-    const gold = mat(0xffd166, { metalness: 0.65, roughness: 0.25 }), velvet = mat(0xb5172e, { roughness: 0.6 });
-    mesh(new THREE.CylinderGeometry(0.55, 0.58, 0.03, 24), mat(0x8a0e1e), 0, 0.015, 0, g);
-    mesh(new THREE.BoxGeometry(0.64, 0.14, 0.54), velvet, 0, 0.44, 0, g);
-    mesh(new THREE.BoxGeometry(0.68, 0.08, 0.58), gold, 0, 0.34, 0, g);
-    mesh(new THREE.BoxGeometry(0.66, 0.82, 0.1), gold, 0, 0.84, -0.25, g);
-    mesh(new THREE.BoxGeometry(0.54, 0.7, 0.06), velvet, 0, 0.84, -0.21, g);
-    mesh(new THREE.ConeGeometry(0.15, 0.22, 5), gold, 0, 1.35, -0.24, g);
-    for (const sx of [-0.33, 0.33]) {
-      mesh(new THREE.BoxGeometry(0.08, 0.26, 0.5), gold, sx, 0.53, 0, g);
-      mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34), gold, sx * 0.85, 0.17, 0.2, g);
-      mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34), gold, sx * 0.85, 0.17, -0.2, g);
+    // Juara 1: Kursi Kerajaan Megah (panggung 2 tingkat, karpet beludru, pilar emas, mahkota permata)
+    const gold = mat(0xffd166, { metalness: 0.78, roughness: 0.2 }), velvet = mat(0xa80e24, { roughness: 0.55 }), gem = mat(0x00d4ff, { emissive: 0x0055aa, metalness: 0.3 });
+    mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.06, 28), mat(0x6e0a18), 0, 0.03, 0, g); // panggung bawah
+    mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.06, 28), gold, 0, 0.08, 0, g); // list emas
+    mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.02, 24), velvet, 0, 0.115, 0, g); // karpet tahta
+    mesh(new THREE.BoxGeometry(0.76, 0.12, 0.62), gold, 0, 0.38, 0, g); // alas tahta
+    mesh(new THREE.BoxGeometry(0.68, 0.14, 0.56), velvet, 0, 0.49, 0.01, g); // bantalan empuk beludru
+    mesh(new THREE.BoxGeometry(0.74, 1.08, 0.1), gold, 0, 0.98, -0.27, g); // sandaran utama emas
+    mesh(new THREE.BoxGeometry(0.58, 0.92, 0.06), velvet, 0, 0.98, -0.23, g); // beludru punggung
+    // Pilar kiri-kanan sandaran dengan bola emas di puncak
+    for (const sx of [-0.39, 0.39]) {
+      mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.18, 12), gold, sx, 1.0, -0.26, g);
+      mesh(new THREE.SphereGeometry(0.08, 12, 10), gold, sx, 1.62, -0.26, g);
+      mesh(new THREE.BoxGeometry(0.1, 0.28, 0.54), gold, sx * 0.92, 0.58, 0, g); // sandaran tangan
+      mesh(new THREE.SphereGeometry(0.065, 10, 8), gold, sx * 0.92, 0.72, 0.25, g); // ujung sandaran tangan
+      mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32), gold, sx * 0.85, 0.22, 0.22, g);
+      mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32), gold, sx * 0.85, 0.22, -0.22, g);
     }
+    // Mahkota kerajaan besar + permata di puncak tahta
+    mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.22, 7), gold, 0, 1.62, -0.26, g);
+    mesh(new THREE.SphereGeometry(0.06, 10, 8), gem, 0, 1.63, -0.13, g);
+    mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(0xff2a6d, { emissive: 0x880022 }), -0.13, 1.61, -0.16, g);
+    mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(0xff2a6d, { emissive: 0x880022 }), 0.13, 1.61, -0.16, g);
   } else if (cfg.type === 'sofa') {
     const fabric = mat(0x3b6ea5, { roughness: 0.85 }), silver = mat(0xdbe4ee, { metalness: 0.4 });
     mesh(new THREE.BoxGeometry(0.9, 0.03, 0.8), mat(0x28384d), 0, 0.015, 0, g);
@@ -630,14 +641,14 @@ function renderVipChairs() {
       lbl.position.set(0, 1.35, 0); ch.occupant.add(lbl);
       return;
     }
-    const sit = new THREE.Group(); sit.scale.setScalar(0.66); sit.position.set(0, 0.25, 0.04); ch.occupant.add(sit);
+    const sit = new THREE.Group(); sit.scale.setScalar(0.66); sit.position.set(0, idx === 0 ? 0.34 : 0.25, 0.04); ch.occupant.add(sit);
     mesh(new THREE.CapsuleGeometry(0.3, 0.5, 4, 12), mat(ch.color, { metalness: 0.2 }), 0, 0.72, 0, sit);
     mesh(new THREE.SphereGeometry(0.3, 18, 12), mat(SKINS[idx % SKINS.length]), 0, 1.4, 0, sit);
     for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0x111111), x, 1.43, 0.27, sit);
     if (idx === 0) mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 6), mat(0xffd166, { metalness: 0.6 }), 0, 1.72, 0, sit);
     const shortName = gifter.nickname.length > 9 ? gifter.nickname.slice(0, 8) + '…' : gifter.nickname;
     const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: 0.24, bg: ch.bg });
-    lbl.position.set(0, idx === 0 ? 1.92 : 1.55, 0); ch.occupant.add(lbl);
+    lbl.position.set(0, idx === 0 ? 2.12 : 1.55, 0); ch.occupant.add(lbl);
   });
 }
 function renderOrders() {
