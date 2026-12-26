@@ -6,7 +6,14 @@ const socket = io();
 const params = new URLSearchParams(location.search);
 const TTS = params.get('tts') !== '0' && params.get('mute') !== '1';
 let ttsVoice = null;
-function pickVoice() { if ('speechSynthesis' in window) ttsVoice = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('id')) || null; }
+let ttsFallbackVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices();
+  const idVoices = voices.filter((x) => x.lang.toLowerCase().startsWith('id'));
+  ttsVoice = idVoices.find((x) => x.localService) || idVoices[0] || null;
+  ttsFallbackVoice = idVoices.find((x) => x !== ttsVoice) || voices.find((x) => x.localService) || null;
+}
 pickVoice();
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = pickVoice;
 const DEMO = params.get('demo') === '1';
@@ -565,7 +572,8 @@ function updateSpeech(dt) {
     ttsBusy = true;
     clearTimeout(ttsWatchdog);
     ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 12000);
-    u.onend = u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
+    u.onend = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
+    u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); if (ttsFallbackVoice && ttsVoice !== ttsFallbackVoice) ttsVoice = ttsFallbackVoice; };
     if (speechSynthesis.speaking) speechSynthesis.cancel();
     setTimeout(() => speechSynthesis.speak(u), 50);
   }
