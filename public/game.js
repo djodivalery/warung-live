@@ -276,6 +276,7 @@ mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xe0ac69), 0, -0.45, 0.36, eatAr
 const eatFoodSlot = new THREE.Group(); eatFoodSlot.position.set(0, 0.92, 0.82); eatStage.add(eatFoodSlot);
 
 let eatCutscene = null;
+const vipEatPending = new Set();
 function startFullEatCutscene(name, item) {
   while (eatFoodSlot.children.length) {
     const m = eatFoodSlot.children[0]; eatFoodSlot.remove(m);
@@ -542,7 +543,7 @@ function updateFlying(dt) {
     const f = flying[i]; f.t = Math.min(1, f.t + dt / 0.75);
     const p = f.start.clone().lerp(f.end, f.t); p.y += Math.sin(f.t * Math.PI) * 1.4;
     f.food.position.copy(p); f.food.rotation.y += dt * 8;
-    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); if ((state.gifters[f.cust.order.user]?.diamonds || 0) >= 10) startFullEatCutscene(f.cust.order.nickname, f.cust.order.item); flying.splice(i, 1); }
+    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); if (vipEatPending.delete(f.cust.order.user)) startFullEatCutscene(f.cust.order.nickname, f.cust.order.item); flying.splice(i, 1); }
   }
 }
 
@@ -699,8 +700,9 @@ socket.on('gift', (d) => {
   gEntry.user = user; gEntry.nickname = name || gEntry.nickname; gEntry.diamonds += diamonds;
   renderVipChairs();
   if (diamonds >= 10) {
-    const lastOrder = orders.find((o) => o.user === user) || { item: pick(MENU) };
-    startFullEatCutscene(name, lastOrder.item);
+    const hasOrder = orders.some((o) => o.user === user);
+    if (hasOrder) vipEatPending.add(user);
+    else startFullEatCutscene(name, pick(MENU));
   }
   addPoints(user, name, 20 + diamonds * 5);
   showGiftBanner(name, d.giftName, count, diamonds);
