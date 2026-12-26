@@ -46,6 +46,12 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function ruleReply(nickname, comment) {
   const t = comment.toLowerCase();
   const item = detectMenu(comment);
+  if (/\b(salam dari|hadir dari|dari kota|absen)\b/.test(t))
+    return { reply: `Salam balik kak ${nickname}! Makasih udah mampir ke Warung Bang Joday, mau pesan makanan khas mana nih? 😄`, order: null };
+  if (/\b(hujan|ujan|dingin|panas|gerah)\b/.test(t))
+    return { reply: `Iya nih kak ${nickname}! Cuaca gini emang paling pas ditemenin Bakso, Soto, atau Es Teh di warung 🔥`, order: null };
+  if (/\b(enak|mantap|keren|lucu|gokil|seru|rame)\b/.test(t))
+    return { reply: `Wih makasih kak ${nickname}! Jangan lupa tap-tap layarnya biar warung makin rame ❤️`, order: null };
   if (comment.length > 90) {
     if (item) {
       return {
@@ -119,7 +125,7 @@ export async function replyBatch(batch) {
           store: false,
           response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
         }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('AI timeout 4s')), 4000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('AI timeout 6.5s')), 6500)),
       ]);
       const arr = JSON.parse(res.output_text || '[]');
       for (const r of arr) {
@@ -135,7 +141,7 @@ export async function replyBatch(batch) {
     const local = detectMenu(c.comment);
     const r = out.get(c.id);
     if (!r) out.set(c.id, { ...ruleReply(c.nickname, c.comment), source: 'rule' });
-    else if (!r.order && local) r.order = local.id; // AI lupa isi order padahal jelas pesan
+    // biarkan keputusan order dari AI agar tidak salah tangkap
   }
   return out;
 }

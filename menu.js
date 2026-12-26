@@ -40,13 +40,18 @@ export const MENU = [
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
 
+const REGION_ONLY = new Set(['aceh','medan','sumut','padang','sumbar','palembang','sumsel','bangka','jakarta','betawi','bandung','sunda','jabar','solo','jogja','yogya','yogyakarta','malang','surabaya','jatim','lamongan','madura','bali','lombok','ntb','banjar','banjarmasin','kalimantan','kalsel','makassar','sulsel','manado','sulut','papua','maluku','ambon','ikan','minum']);
+const ORDER_INTENT = /\b(pesan|pesen|beli|mau|makan|pengen|pingin|order|minta|bungkus|satu|1|2|3|dong|yah|ya)\b/;
+
 /** Cari item menu dari teks bebas. Mengembalikan item atau null. Keyword terpanjang dicek dulu. */
 export function detectMenu(text) {
   const t = ` ${norm(text)} `;
+  const hasIntent = ORDER_INTENT.test(t);
   let best = null;
   let bestLen = 0;
   for (const item of MENU) {
     for (const k of item.keywords) {
+      if (REGION_ONLY.has(k) && !hasIntent) continue;
       if (k.length > bestLen && t.includes(` ${k} `)) {
         best = item;
         bestLen = k.length;
