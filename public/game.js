@@ -207,18 +207,11 @@ for (const lx of [-1.4, 0, 1.4]) {
   const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c1 }));
   l.position.set(lx, 3.35, 0.35); cart.add(l);
 }
-// 10 Kursi Khusus Pemberi Gift (Top 3 sejajar dengan kursi berbeda + 7 kursi meja makan VIP)
+// 3 Kursi Khusus Top 3 Pemberi Gift (sejajar, jenis kursi berbeda, tanpa meja kecil)
 const VIP_CHAIR_CFG = [
-  { rank: 1, medal: '🥇', x: 0, z: 3.1, rot: 0, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
-  { rank: 2, medal: '🥈', x: -1.45, z: 3.1, rot: 0.1, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
-  { rank: 3, medal: '🥉', x: 1.45, z: 3.1, rot: -0.1, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
-  { rank: 4, medal: '4️⃣', x: -2.65, z: 2.55, rot: 0.65, color: 0x06d6a0, bg: 'rgba(15,105,80,.9)', type: 'stool' },
-  { rank: 5, medal: '5️⃣', x: 2.65, z: 2.55, rot: -0.65, color: 0xff70a6, bg: 'rgba(145,40,85,.9)', type: 'stool' },
-  { rank: 6, medal: '6️⃣', x: -2.85, z: 1.75, rot: 0.85, color: 0xa78bfa, bg: 'rgba(85,55,145,.9)', type: 'stool' },
-  { rank: 7, medal: '7️⃣', x: 2.85, z: 1.75, rot: -0.85, color: 0xfbbf24, bg: 'rgba(135,90,15,.9)', type: 'stool' },
-  { rank: 8, medal: '8️⃣', x: -2.95, z: 0.95, rot: 1.05, color: 0x38bdf8, bg: 'rgba(25,95,135,.9)', type: 'stool' },
-  { rank: 9, medal: '9️⃣', x: 2.95, z: 0.95, rot: -1.05, color: 0xfb7185, bg: 'rgba(145,40,60,.9)', type: 'stool' },
-  { rank: 10, medal: '🔟', x: -2.95, z: 0.15, rot: 1.2, color: 0x4ade80, bg: 'rgba(25,110,55,.9)', type: 'stool' },
+  { rank: 1, medal: '🥇', x: 0, z: 2.95, rot: 0, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
+  { rank: 2, medal: '🥈', x: -1.55, z: 2.95, rot: 0.12, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
+  { rank: 3, medal: '🥉', x: 1.55, z: 2.95, rot: -0.12, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
 ];
 const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
   const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
@@ -242,7 +235,7 @@ const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
     mesh(new THREE.BoxGeometry(0.72, 0.46, 0.15), fabric, 0, 0.6, -0.22, g);
     for (const sx of [-0.36, 0.36]) mesh(new THREE.CapsuleGeometry(0.08, 0.42, 4, 8), silver, sx, 0.46, 0, g).rotation.x = Math.PI / 2;
     for (const [lx, lz] of [[-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2], [0.28, 0.2]]) mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.22), mat(0x4a321f), lx, 0.11, lz, g);
-  } else if (cfg.type === 'wood') {
+  } else {
     const dkWood = mat(0x7f4f24, { roughness: 0.7 }), bronze = mat(0xcd7f32, { metalness: 0.35 });
     mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.03, 20), mat(0x5c3a21), 0, 0.015, 0, g);
     mesh(new THREE.BoxGeometry(0.48, 0.06, 0.46), dkWood, 0, 0.44, 0, g);
@@ -251,20 +244,51 @@ const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
     mesh(new THREE.BoxGeometry(0.46, 0.11, 0.05), dkWood, 0, 0.92, -0.2, g);
     mesh(new THREE.BoxGeometry(0.46, 0.07, 0.05), dkWood, 0, 0.72, -0.2, g);
     for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]) mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.42), dkWood, lx, 0.21, lz, g);
-  } else {
-    // Kursi #4-#10: bangku bundar empuk warung
-    mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), mat(cfg.color), 0, 0.44, 0, g);
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.78; mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42), wood, Math.cos(a) * 0.18, 0.21, Math.sin(a) * 0.18, g); }
   }
-  // Meja makan kecil di depan setiap kursi untuk menaruh makanan saat makan
-  const table = new THREE.Group(); table.position.set(0, 0, 0.56); g.add(table);
-  mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.04, 16), woodLight, 0, 0.62, 0, table);
-  mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.62, 10), mat(0x3a2618), 0, 0.31, 0, table);
-  mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 12), mat(0x3a2618), 0, 0.015, 0, table);
-  const mealSlot = new THREE.Group(); mealSlot.position.set(0, 0.65, 0); table.add(mealSlot);
   const occupant = new THREE.Group(); g.add(occupant);
-  return { ...cfg, group: g, occupant, mealSlot, anim: null, eatTime: 0, eatDuration: 0 };
+  return { ...cfg, group: g, occupant };
 });
+
+// ============================== PANGGUNG FULL-SCREEN MAKAN SULTAN ==============================
+const eatStage = new THREE.Group(); eatStage.position.set(0, 42, 0); eatStage.visible = false; scene.add(eatStage);
+const eatSpot = new THREE.PointLight(0xffe0a3, 24, 12, 1.4); eatSpot.position.set(0, 3.2, 2.5); eatStage.add(eatSpot);
+mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.1, 32), mat(0x521528), 0, 0, 0, eatStage);
+mesh(new THREE.BoxGeometry(2.4, 0.12, 1.25), woodLight, 0, 0.85, 0.85, eatStage);
+mesh(new THREE.BoxGeometry(2.2, 0.82, 1.05), mat(0x8a0e1e), 0, 0.42, 0.85, eatStage);
+const eatBody = new THREE.Group(); eatBody.position.set(0, 0.25, -0.15); eatStage.add(eatBody);
+mesh(new THREE.CapsuleGeometry(0.48, 0.75, 4, 14), mat(0xffbe0b, { metalness: 0.25 }), 0, 0.85, 0, eatBody);
+const eatHead = new THREE.Group(); eatHead.position.set(0, 1.72, 0); eatBody.add(eatHead);
+mesh(new THREE.SphereGeometry(0.46, 24, 16), mat(0xe0ac69), 0, 0, 0, eatHead);
+mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.24, 6), mat(0xffd166, { metalness: 0.65 }), 0, 0.46, 0, eatHead);
+for (const x of [-0.15, 0.15]) {
+  mesh(new THREE.SphereGeometry(0.065, 10, 8), white, x, 0.06, 0.4, eatHead);
+  mesh(new THREE.SphereGeometry(0.038, 8, 6), mat(0x111111), x, 0.06, 0.45, eatHead);
+}
+for (const x of [-0.28, 0.28]) mesh(new THREE.SphereGeometry(0.075, 8, 6), mat(0xff6b6b), x, -0.07, 0.36, eatHead);
+const eatMouth = mesh(new THREE.SphereGeometry(0.09, 12, 8), mat(0x7a1f1f), 0, -0.16, 0.4, eatHead); eatMouth.scale.set(1.3, 0.4, 0.6);
+const eatArmR = new THREE.Group(); eatArmR.position.set(0.54, 1.15, 0.15); eatBody.add(eatArmR);
+mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 8), mat(0xffbe0b), 0, -0.26, 0.16, eatArmR).rotation.x = -0.65;
+mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xe0ac69), 0, -0.45, 0.36, eatArmR);
+mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42), mat(0xe0e0e0, { metalness: 0.85 }), 0, -0.42, 0.54, eatArmR).rotation.x = Math.PI / 2.3;
+const eatArmL = new THREE.Group(); eatArmL.position.set(-0.54, 1.15, 0.15); eatBody.add(eatArmL);
+mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 8), mat(0xffbe0b), 0, -0.26, 0.16, eatArmL).rotation.x = -0.65;
+mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xe0ac69), 0, -0.45, 0.36, eatArmL);
+const eatFoodSlot = new THREE.Group(); eatFoodSlot.position.set(0, 0.92, 0.82); eatStage.add(eatFoodSlot);
+
+let eatCutscene = null;
+function startFullEatCutscene(name, item) {
+  while (eatFoodSlot.children.length) {
+    const m = eatFoodSlot.children[0]; eatFoodSlot.remove(m);
+    m.traverse?.((o) => { o.geometry?.dispose?.(); if (o.material) o.material.dispose(); });
+  }
+  const food = makeFood(item); food.scale.setScalar(1.9); eatFoodSlot.add(food);
+  eatStage.visible = true;
+  eatCutscene = { left: 5.5, age: 0, item };
+  $('eb-name').textContent = name;
+  $('eb-food').textContent = `😋 Lagi Menikmati ${item.emoji} ${item.name}!`;
+  $('eat-banner').classList.remove('hidden');
+  $('hud').classList.add('cutscene');
+}
 
 // ============================== PENJUAL ==============================
 const seller = new THREE.Group(); seller.position.set(0.15, 0, -0.95); scene.add(seller);
@@ -518,7 +542,7 @@ function updateFlying(dt) {
     const f = flying[i]; f.t = Math.min(1, f.t + dt / 0.75);
     const p = f.start.clone().lerp(f.end, f.t); p.y += Math.sin(f.t * Math.PI) * 1.4;
     f.food.position.copy(p); f.food.rotation.y += dt * 8;
-    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); if ((state.gifters[f.cust.order.user]?.diamonds || 0) >= 10) startVipEating(f.cust.order.user, f.cust.order.item); flying.splice(i, 1); }
+    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); if ((state.gifters[f.cust.order.user]?.diamonds || 0) >= 10) startFullEatCutscene(f.cust.order.nickname, f.cust.order.item); flying.splice(i, 1); }
   }
 }
 
@@ -528,55 +552,28 @@ function renderLeaderboard() {
   $('lb-list').innerHTML = top.length ? top.map((e) => `<li><span class="n">${esc(e.nickname)}</span><span class="p">${Math.floor(e.points)}</span></li>`).join('') : '<li><span class="n" style="opacity:.6">Belum ada</span></li>';
 }
 function renderVipChairs() {
-  const top = Object.values(state.gifters || {}).sort((a, b) => b.diamonds - a.diamonds).slice(0, 10);
+  const top = Object.values(state.gifters || {}).sort((a, b) => b.diamonds - a.diamonds).slice(0, 3);
   vipChairs.forEach((ch, idx) => {
     while (ch.occupant.children.length) {
       const child = ch.occupant.children[0];
       ch.occupant.remove(child);
       child.traverse?.((o) => { o.geometry?.dispose?.(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose(); } });
     }
-    ch.anim = null;
     const gifter = top[idx];
     if (!gifter) {
-      if (idx < 3) {
-        const lbl = makeLabel(`${ch.medal} Kursi Sultan #${ch.rank}`, { height: 0.22, bg: 'rgba(20,10,5,.65)' });
-        lbl.position.set(0, 1.35, 0); ch.occupant.add(lbl);
-      }
+      const lbl = makeLabel(`${ch.medal} Kursi Sultan #${ch.rank}`, { height: 0.22, bg: 'rgba(20,10,5,.65)' });
+      lbl.position.set(0, 1.35, 0); ch.occupant.add(lbl);
       return;
     }
-    const sit = new THREE.Group(); sit.scale.setScalar(idx < 3 ? 0.66 : 0.56); sit.position.set(0, 0.25, 0.04); ch.occupant.add(sit);
-    const bodyMat = mat(ch.color, { metalness: idx < 3 ? 0.2 : 0.05 });
-    const skMat = mat(SKINS[idx % SKINS.length]);
-    mesh(new THREE.CapsuleGeometry(0.3, 0.5, 4, 12), bodyMat, 0, 0.72, 0, sit);
-    const vHead = new THREE.Group(); vHead.position.set(0, 1.4, 0); sit.add(vHead);
-    mesh(new THREE.SphereGeometry(0.3, 18, 12), skMat, 0, 0, 0, vHead);
-    for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0x111111), x, 0.03, 0.27, vHead);
-    const vMouth = mesh(new THREE.SphereGeometry(0.06, 10, 8), mat(0x7a1f1f), 0, -0.1, 0.26, vHead); vMouth.scale.set(1.2, 0.35, 0.5);
-    if (idx === 0) mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 6), mat(0xffd166, { metalness: 0.6 }), 0, 0.32, 0, vHead);
-    // Tangan kanan dengan sendok untuk animasi makan
-    const vArmR = new THREE.Group(); vArmR.position.set(0.34, 0.95, 0.08); sit.add(vArmR);
-    mesh(new THREE.CapsuleGeometry(0.08, 0.36, 4, 8), bodyMat, 0, -0.2, 0.1, vArmR).rotation.x = -0.6;
-    mesh(new THREE.SphereGeometry(0.08, 8, 6), skMat, 0, -0.34, 0.24, vArmR);
-    const spoon = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24), mat(0xdcdcdc, { metalness: 0.8 }), 0, -0.32, 0.34, vArmR);
-    spoon.rotation.x = Math.PI / 2.5; spoon.visible = false;
-    ch.anim = { user: gifter.user, head: vHead, mouth: vMouth, armR: vArmR, spoon };
+    const sit = new THREE.Group(); sit.scale.setScalar(0.66); sit.position.set(0, 0.25, 0.04); ch.occupant.add(sit);
+    mesh(new THREE.CapsuleGeometry(0.3, 0.5, 4, 12), mat(ch.color, { metalness: 0.2 }), 0, 0.72, 0, sit);
+    mesh(new THREE.SphereGeometry(0.3, 18, 12), mat(SKINS[idx % SKINS.length]), 0, 1.4, 0, sit);
+    for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0x111111), x, 1.43, 0.27, sit);
+    if (idx === 0) mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 6), mat(0xffd166, { metalness: 0.6 }), 0, 1.72, 0, sit);
     const shortName = gifter.nickname.length > 9 ? gifter.nickname.slice(0, 8) + '…' : gifter.nickname;
-    const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: idx < 3 ? 0.23 : 0.19, bg: ch.bg });
-    lbl.position.set(0, idx === 0 ? 1.98 : (idx < 3 ? 1.54 : 1.42), 0); ch.occupant.add(lbl);
+    const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: 0.24, bg: ch.bg });
+    lbl.position.set(0, idx === 0 ? 1.98 : 1.56, 0); ch.occupant.add(lbl);
   });
-}
-
-function startVipEating(user, item) {
-  const ch = vipChairs.find((c) => c.anim?.user === user);
-  if (!ch) return;
-  while (ch.mealSlot.children.length) {
-    const m = ch.mealSlot.children[0]; ch.mealSlot.remove(m);
-    m.traverse?.((o) => { o.geometry?.dispose?.(); if (o.material) o.material.dispose(); });
-  }
-  const food = makeFood(item); food.scale.setScalar(0.85); ch.mealSlot.add(food);
-  ch.eatTime = 0; ch.eatDuration = 8.5;
-  ch.anim.spoon.visible = true;
-  floatText(`😋 Makan ${item.name}!`, ch.group.position.clone().add(new THREE.Vector3(0, 1.8, 0.2)), '#ffd166');
 }
 function renderOrders() {
   const shown = orders.slice(0, 5);
@@ -703,7 +700,7 @@ socket.on('gift', (d) => {
   renderVipChairs();
   if (diamonds >= 10) {
     const lastOrder = orders.find((o) => o.user === user) || { item: pick(MENU) };
-    startVipEating(user, lastOrder.item);
+    startFullEatCutscene(name, lastOrder.item);
   }
   addPoints(user, name, 20 + diamonds * 5);
   showGiftBanner(name, d.giftName, count, diamonds);
@@ -744,25 +741,26 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   updateGame(dt); updateFlying(dt); updateSpeech(dt);
   for (const c of customers) c.update(dt);
-  vipChairs.forEach((ch, i) => {
-    ch.occupant.position.y = Math.sin(t * 2.5 + i) * 0.025;
-    if (ch.eatDuration > 0 && ch.anim) {
-      ch.eatTime += dt;
-      const p = ch.eatTime / ch.eatDuration;
-      // Animasi tangan menyuap ke mulut, kepala mengangguk nikmat, dan mulut mengunyah
-      const bite = Math.sin(ch.eatTime * 6.5);
-      ch.anim.armR.rotation.x = -0.35 + bite * 0.55;
-      ch.anim.armR.rotation.z = 0.25 + bite * 0.15;
-      ch.anim.head.rotation.x = Math.max(0, bite) * 0.18;
-      ch.anim.mouth.scale.set(1.3, 0.35 + Math.abs(Math.sin(ch.eatTime * 11)) * 0.9, 0.6);
-      if (ch.mealSlot.children[0]) ch.mealSlot.children[0].scale.setScalar(Math.max(0.25, 0.85 * (1 - p * 0.65)));
-      if (p >= 1) {
-        ch.eatDuration = 0; ch.anim.spoon.visible = false;
-        ch.anim.armR.rotation.set(0, 0, 0); ch.anim.head.rotation.x = 0; ch.anim.mouth.scale.set(1.2, 0.35, 0.5);
-        while (ch.mealSlot.children.length) { const m = ch.mealSlot.children[0]; ch.mealSlot.remove(m); m.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
-      }
+  vipChairs.forEach((ch, i) => { ch.occupant.position.y = Math.sin(t * 2.5 + i) * 0.025; });
+  if (eatCutscene) {
+    eatCutscene.left -= dt; eatCutscene.age += dt;
+    const p = Math.min(1, eatCutscene.age / 5.5);
+    const bite = Math.sin(eatCutscene.age * 7);
+    eatArmR.rotation.x = -0.35 + bite * 0.6;
+    eatArmR.rotation.z = 0.25 + bite * 0.15;
+    eatHead.rotation.x = Math.max(0, bite) * 0.2;
+    eatMouth.scale.set(1.3, 0.35 + Math.abs(Math.sin(eatCutscene.age * 12)) * 1.1, 0.6);
+    if (eatFoodSlot.children[0]) eatFoodSlot.children[0].scale.setScalar(Math.max(0.7, 1.9 * (1 - p * 0.55)));
+    if (Math.random() < dt * 6) spawnSprite(TEX.steam, new THREE.Vector3(rand(-0.3, 0.3), 43.1, 0.85), new THREE.Vector3(rand(-0.15, 0.15), 0.7, 0), { life: 1.4, size: 0.35, grow: 0.5, opacity: 0.65 });
+    if (Math.random() < dt * 5) spawnSprite(TEX.heart, new THREE.Vector3(rand(-1.2, 1.2), 43.6, 0.3), new THREE.Vector3(rand(-0.5, 0.5), rand(1.2, 2.2), 0), { life: 1.4, size: 0.35 });
+    camera.position.set(Math.sin(eatCutscene.age * 0.8) * 0.35, 43.7, 4.6);
+    camera.lookAt(0, 43.2, 0.4);
+    if (eatCutscene.left <= 0) {
+      eatCutscene = null; eatStage.visible = false;
+      $('eat-banner').classList.add('hidden'); $('hud').classList.remove('cutscene');
+      layout();
     }
-  });
+  }
   updateParticles(dt);
 
   // api & lampu
