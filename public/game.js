@@ -610,26 +610,44 @@ function toast(text, cls = '') {
 
 // ---------- gelembung bicara penjual ----------
 const speechQueue = [];
-let speaking = null, cooking = false, cheer = 0;
+let speaking = null, cooking = false, cheer = 0, ttsBusy = false, ttsWatchdog = null;
+if ('speechSynthesis' in window) {
+  setInterval(() => { if (speechSynthesis.speaking && speechSynthesis.paused) speechSynthesis.resume(); }, 4000);
+}
 function say(text, to = '', comment = '', priority = false) {
   const item = { text, to, comment };
   priority ? speechQueue.unshift(item) : speechQueue.push(item);
-  while (speechQueue.length > 12) speechQueue.splice(priority ? 12 : 0, 1); // buang yang terlama
+  while (speechQueue.length > 8) speechQueue.splice(priority ? 8 : 0, 1); // buang yang terlama
 }
 function updateSpeech(dt) {
-  if (speaking && (speaking.left -= dt) > 0) return;
-  if (speaking) { speaking = null; $('bubble').classList.add('hidden'); return; }
+  if (speaking) {
+    speaking.age += dt;
+    speaking.left -= dt;
+    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 12)) return;
+    speaking = null; ttsBusy = false; $('bubble').classList.add('hidden'); return;
+  }
   const next = speechQueue.shift(); if (!next) return;
-  const fast = speechQueue.length > 4 ? 0.55 : 1;
-  speaking = { ...next, left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast };
+  const fast = speechQueue.length > 3 ? 0.65 : 1;
+  speaking = { ...next, age: 0, left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast };
   $('bubble-to').innerHTML = next.to ? `@${esc(next.to)} <small>${esc(next.comment).slice(0, 50)}</small>` : '';
   $('bubble-text').textContent = next.text;
   $('bubble').classList.remove('hidden');
-  if (TTS && 'speechSynthesis' in window && speechQueue.length < 4) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(next.text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
+  if (TTS && 'speechSynthesis' in window) {
+    const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+    const cText = clean(next.comment);
+    const spoken = next.to && cText
+      ? (cText.length > 75 ? `Komentar panjang dari ${clean(next.to)}. ${clean(next.text)}` : `Komentar dari ${clean(next.to)}, ${cText}. ${clean(next.text)}`)
+      : clean(next.text);
+    const u = new SpeechSynthesisUtterance(spoken);
     if (idVoice) u.voice = idVoice;
-    u.lang = 'id-ID'; u.rate = 1.05; speechSynthesis.speak(u);
+    u.lang = 'id-ID';
+    u.rate = speechQueue.length > 2 ? 1.15 : 1.05;
+    ttsBusy = true;
+    clearTimeout(ttsWatchdog);
+    ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 12000);
+    u.onend = u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
+    if (speechSynthesis.speaking) speechSynthesis.cancel();
+    setTimeout(() => speechSynthesis.speak(u), 50);
   }
 }
 function positionBubble() {
