@@ -4,7 +4,17 @@ import { sfx, onAudioState, unlockAudio } from './sfx.js';
 
 const socket = io();
 const params = new URLSearchParams(location.search);
-const TTS = params.get('tts') === '1';
+const TTS = params.get('tts') !== '0';
+let idVoice = null;
+function loadIdVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  idVoice = vs.find((v) => /google bahasa indonesia|gadis|ardi|andika|damayanti/i.test(v.name))
+    || vs.find((v) => v.lang.toLowerCase().startsWith('id'))
+    || null;
+}
+loadIdVoice();
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadIdVoice;
 const DEMO = params.get('demo') === '1';
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -618,7 +628,8 @@ function updateSpeech(dt) {
   if (TTS && 'speechSynthesis' in window && speechQueue.length < 4) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(next.text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
-    u.lang = 'id-ID'; u.rate = 1.1; speechSynthesis.speak(u);
+    if (idVoice) u.voice = idVoice;
+    u.lang = 'id-ID'; u.rate = 1.05; speechSynthesis.speak(u);
   }
 }
 function positionBubble() {
