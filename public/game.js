@@ -202,19 +202,47 @@ for (let i = 0; i < 10; i++) {
   s.rotation.set(Math.PI / 2, 0, Math.PI / 2);
 }
 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c1 })); lamp.position.set(0, 3.2, 0.3); cart.add(lamp);
-// 3 Kursi Khusus Top 3 Pemberi Gift (Sultan)
+// 3 Kursi Khusus Top 3 Pemberi Gift (sejajar, dengan jenis kursi berbeda)
 const VIP_CHAIR_CFG = [
-  { rank: 1, medal: '🥇', x: 2.25, z: 0.95, rot: -0.45, color: 0xffd166, bg: 'rgba(180,120,0,.9)' },
-  { rank: 2, medal: '🥈', x: -2.25, z: 0.95, rot: 0.45, color: 0xdbe4ee, bg: 'rgba(90,105,120,.9)' },
-  { rank: 3, medal: '🥉', x: 2.35, z: -0.35, rot: -0.7, color: 0xcd7f32, bg: 'rgba(120,65,25,.9)' },
+  { rank: 1, medal: '🥇', x: 0, z: 2.85, rot: 0, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
+  { rank: 2, medal: '🥈', x: -1.4, z: 2.85, rot: 0.12, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
+  { rank: 3, medal: '🥉', x: 1.4, z: 2.85, rot: -0.12, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
 ];
 const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
   const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
-  const cMat = mat(cfg.color, { metalness: 0.35, roughness: 0.4 });
-  mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.03, 24), mat(0x9b1d2c), 0, 0.015, 0, g); // karpet merah
-  mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 20), cMat, 0, 0.46, 0, g); // dudukan empuk
-  mesh(new THREE.BoxGeometry(0.58, 0.52, 0.09), cMat, 0, 0.78, -0.26, g); // sandaran
-  for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45), mat(0x5b3a1e), lx, 0.22, lz, g);
+  if (cfg.type === 'throne') {
+    // Juara 1: Singgasana Emas & Beludru Merah (paling megah, ada sandaran tangan)
+    const gold = mat(0xffd166, { metalness: 0.65, roughness: 0.25 }), velvet = mat(0xb5172e, { roughness: 0.6 });
+    mesh(new THREE.CylinderGeometry(0.58, 0.6, 0.03, 24), mat(0x8a0e1e), 0, 0.015, 0, g);
+    mesh(new THREE.BoxGeometry(0.66, 0.14, 0.56), velvet, 0, 0.44, 0, g);
+    mesh(new THREE.BoxGeometry(0.7, 0.08, 0.6), gold, 0, 0.34, 0, g);
+    mesh(new THREE.BoxGeometry(0.68, 0.85, 0.1), gold, 0, 0.85, -0.26, g);
+    mesh(new THREE.BoxGeometry(0.56, 0.72, 0.06), velvet, 0, 0.85, -0.22, g);
+    mesh(new THREE.ConeGeometry(0.16, 0.22, 5), gold, 0, 1.38, -0.25, g); // puncak mahkota
+    for (const sx of [-0.34, 0.34]) {
+      mesh(new THREE.BoxGeometry(0.09, 0.28, 0.52), gold, sx, 0.54, 0, g);
+      mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34), gold, sx * 0.85, 0.17, 0.22, g);
+      mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34), gold, sx * 0.85, 0.17, -0.22, g);
+    }
+  } else if (cfg.type === 'sofa') {
+    // Juara 2: Sofa Santai Empuk Biru-Perak
+    const fabric = mat(0x3b6ea5, { roughness: 0.85 }), silver = mat(0xdbe4ee, { metalness: 0.4 });
+    mesh(new THREE.BoxGeometry(0.95, 0.03, 0.85), mat(0x28384d), 0, 0.015, 0, g);
+    mesh(new THREE.BoxGeometry(0.76, 0.22, 0.62), fabric, 0, 0.32, 0, g);
+    mesh(new THREE.BoxGeometry(0.76, 0.48, 0.16), fabric, 0, 0.62, -0.24, g);
+    for (const sx of [-0.38, 0.38]) mesh(new THREE.CapsuleGeometry(0.09, 0.44, 4, 8), silver, sx, 0.48, 0, g).rotation.x = Math.PI / 2;
+    for (const [lx, lz] of [[-0.3, -0.22], [0.3, -0.22], [-0.3, 0.22], [0.3, 0.22]]) mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.22), mat(0x4a321f), lx, 0.11, lz, g);
+  } else {
+    // Juara 3: Kursi Kayu Klasik + Bantalan Perunggu
+    const dkWood = mat(0x7f4f24, { roughness: 0.7 }), bronze = mat(0xcd7f32, { metalness: 0.35 });
+    mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.03, 20), mat(0x5c3a21), 0, 0.015, 0, g);
+    mesh(new THREE.BoxGeometry(0.5, 0.06, 0.48), dkWood, 0, 0.44, 0, g);
+    mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), bronze, 0, 0.49, 0, g);
+    for (const sx of [-0.21, 0.21]) mesh(new THREE.BoxGeometry(0.06, 0.56, 0.06), dkWood, sx, 0.74, -0.21, g);
+    mesh(new THREE.BoxGeometry(0.48, 0.12, 0.05), dkWood, 0, 0.94, -0.21, g);
+    mesh(new THREE.BoxGeometry(0.48, 0.08, 0.05), dkWood, 0, 0.74, -0.21, g);
+    for (const [lx, lz] of [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]]) mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.42), dkWood, lx, 0.21, lz, g);
+  }
   const occupant = new THREE.Group(); g.add(occupant);
   return { ...cfg, group: g, occupant };
 });
@@ -315,7 +343,7 @@ function makeFood(item) {
 }
 
 // ============================== PELANGGAN ==============================
-const SLOTS = [-2.1, -1.26, -0.42, 0.42, 1.26, 2.1].map((x, i) => ({ x, z: 1.9 + (i % 2) * 0.9, row: i % 2, busy: null }));
+const SLOTS = [-2.05, -1.23, -0.41, 0.41, 1.23, 2.05].map((x, i) => ({ x, z: 1.35 + (i % 2) * 0.65, row: i % 2, busy: null }));
 const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
 const customers = new Set();
 
