@@ -195,12 +195,22 @@ for (let i = 0; i < 10; i++) {
   s.rotation.set(Math.PI / 2, 0, Math.PI / 2);
 }
 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c1 })); lamp.position.set(0, 3.2, 0.3); cart.add(lamp);
-// kursi plastik merah
-for (const x of [-2.6, 2.6]) {
-  const st = new THREE.Group(); st.position.set(x, 0, 1.0); scene.add(st);
-  mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.06, 16), red, 0, 0.5, 0, st);
-  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.78; mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.5), red, Math.cos(a) * 0.18, 0.25, Math.sin(a) * 0.18, st); }
-}
+// 3 Kursi Khusus Top 3 Pemberi Gift (Sultan)
+const VIP_CHAIR_CFG = [
+  { rank: 1, medal: '🥇', x: 2.25, z: 0.95, rot: -0.45, color: 0xffd166, bg: 'rgba(180,120,0,.9)' },
+  { rank: 2, medal: '🥈', x: -2.25, z: 0.95, rot: 0.45, color: 0xdbe4ee, bg: 'rgba(90,105,120,.9)' },
+  { rank: 3, medal: '🥉', x: 2.35, z: -0.35, rot: -0.7, color: 0xcd7f32, bg: 'rgba(120,65,25,.9)' },
+];
+const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
+  const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
+  const cMat = mat(cfg.color, { metalness: 0.35, roughness: 0.4 });
+  mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.03, 24), mat(0x9b1d2c), 0, 0.015, 0, g); // karpet merah
+  mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 20), cMat, 0, 0.46, 0, g); // dudukan empuk
+  mesh(new THREE.BoxGeometry(0.58, 0.52, 0.09), cMat, 0, 0.78, -0.26, g); // sandaran
+  for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45), mat(0x5b3a1e), lx, 0.22, lz, g);
+  const occupant = new THREE.Group(); g.add(occupant);
+  return { ...cfg, group: g, occupant };
+});
 
 // ============================== PENJUAL ==============================
 const seller = new THREE.Group(); seller.position.set(0.15, 0, -0.95); scene.add(seller);
@@ -377,7 +387,7 @@ let MENU = [];
 const orders = []; // {id, user, nickname, item, progress, vip, customer}
 let orderSeq = 0;
 const STORE_KEY = 'warung-live-state';
-const state = Object.assign({ lb: {}, omzet: 0, served: 0 }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
+const state = Object.assign({ lb: {}, gifters: {}, omzet: 0, served: 0 }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
 const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
 const vipUsers = new Map(); // user -> expire time (ms)
 let likeBoost = 0, giftBoost = 0; // detik tersisa
@@ -463,6 +473,30 @@ function renderLeaderboard() {
   const top = Object.values(state.lb).sort((a, b) => b.points - a.points).slice(0, 5);
   $('lb-list').innerHTML = top.length ? top.map((e) => `<li><span class="n">${esc(e.nickname)}</span><span class="p">${Math.floor(e.points)}</span></li>`).join('') : '<li><span class="n" style="opacity:.6">Belum ada</span></li>';
 }
+function renderVipChairs() {
+  const top = Object.values(state.gifters || {}).sort((a, b) => b.diamonds - a.diamonds).slice(0, 3);
+  vipChairs.forEach((ch, idx) => {
+    while (ch.occupant.children.length) {
+      const child = ch.occupant.children[0];
+      ch.occupant.remove(child);
+      child.traverse?.((o) => { o.geometry?.dispose?.(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose(); } });
+    }
+    const gifter = top[idx];
+    if (!gifter) {
+      const lbl = makeLabel(`${ch.medal} Kursi Sultan #${ch.rank}`, { height: 0.25, bg: 'rgba(20,10,5,.65)' });
+      lbl.position.set(0, 1.35, 0); ch.occupant.add(lbl);
+      return;
+    }
+    const sit = new THREE.Group(); sit.scale.setScalar(0.68); sit.position.set(0, 0.25, 0.04); ch.occupant.add(sit);
+    mesh(new THREE.CapsuleGeometry(0.3, 0.5, 4, 12), mat(ch.color, { metalness: 0.2 }), 0, 0.72, 0, sit);
+    mesh(new THREE.SphereGeometry(0.3, 18, 12), mat(SKINS[idx % SKINS.length]), 0, 1.4, 0, sit);
+    for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0x111111), x, 1.43, 0.27, sit);
+    if (idx === 0) mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 6), mat(0xffd166, { metalness: 0.6 }), 0, 1.72, 0, sit); // mahkota juara 1
+    const shortName = gifter.nickname.length > 10 ? gifter.nickname.slice(0, 9) + '…' : gifter.nickname;
+    const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: 0.3, bg: ch.bg });
+    lbl.position.set(0, 1.68, 0); ch.occupant.add(lbl);
+  });
+}
 function renderOrders() {
   const shown = orders.slice(0, 5);
   $('order-list').innerHTML = shown.map((o) => `<li class="${o.vip ? 'vip' : ''}"><div class="row"><span>${o.item.emoji} ${o.item.name}</span></div><div class="row"><span class="who">${o.vip ? '👑 ' : ''}${esc(o.nickname)}</span></div><div class="bar"><i style="width:${Math.min(100, o.progress * 100)}%"></i></div></li>`).join('') || '<li style="opacity:.6">Kosong, ayo pesan!</li>';
@@ -547,7 +581,7 @@ function positionBubble() {
 }
 
 // ============================== EVENT DARI SERVER ==============================
-socket.on('init', ({ menu, status }) => { MENU = menu; renderMenu(); renderLeaderboard(); renderOrders(); setConn(status); });
+socket.on('init', ({ menu, status }) => { MENU = menu; renderMenu(); renderLeaderboard(); renderVipChairs(); renderOrders(); setConn(status); });
 socket.on('status', setConn);
 function setConn(s) {
   const el = $('conn'); el.classList.remove('hidden');
@@ -582,6 +616,9 @@ socket.on('gift', (d) => {
   const diamonds = Math.max(1, d.diamonds || 1), count = d.count || 1, big = diamonds >= 20;
   giftBoost = Math.min(60, giftBoost + 4 + diamonds * 1.5);
   vipUsers.set(user, Date.now() + 5 * 60_000);
+  const gEntry = (state.gifters[user] ||= { nickname: name, diamonds: 0 });
+  gEntry.nickname = name || gEntry.nickname; gEntry.diamonds += diamonds;
+  renderVipChairs();
   addPoints(user, name, 20 + diamonds * 5);
   showGiftBanner(name, d.giftName, count, diamonds);
   toast(`🎁 ${name} kirim ${d.giftName}${count > 1 ? ' x' + count : ''}! TURBO 🔥`);
@@ -595,7 +632,7 @@ socket.on('gift', (d) => {
 socket.on('follow', (d) => { sfx.follow(); const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5); });
 socket.on('share', (d) => { const n = d.nickname || d.uniqueId; chatMsg(`<b>${esc(n)}</b> membagikan live 🔁`, 'event'); addPoints(d.uniqueId || n, n, 5); });
 socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
-socket.on('game:reset', () => { state.lb = {}; state.omzet = 0; state.served = 0; save(); renderLeaderboard(); $('served').textContent = '0'; $('omzet').textContent = rp(0); });
+socket.on('game:reset', () => { state.lb = {}; state.gifters = {}; state.omzet = 0; state.served = 0; save(); renderLeaderboard(); renderVipChairs(); $('served').textContent = '0'; $('omzet').textContent = rp(0); });
 
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
@@ -621,6 +658,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   updateGame(dt); updateFlying(dt); updateSpeech(dt);
   for (const c of customers) c.update(dt);
+  vipChairs.forEach((ch, i) => { ch.occupant.position.y = Math.sin(t * 2.5 + i) * 0.025; });
   updateParticles(dt);
 
   // api & lampu
