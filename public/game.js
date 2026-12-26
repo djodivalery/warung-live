@@ -6,11 +6,17 @@ const socket = io();
 const params = new URLSearchParams(location.search);
 const TTS = params.get('tts') !== '0';
 let idVoice = null;
+const VOICE_PREF = (params.get('voice') || '').toLowerCase();
 function loadIdVoice() {
   if (!('speechSynthesis' in window)) return;
   const vs = speechSynthesis.getVoices();
-  idVoice = vs.find((v) => /google bahasa indonesia|gadis|ardi|andika|damayanti/i.test(v.name))
-    || vs.find((v) => v.lang.toLowerCase().startsWith('id'))
+  const idList = vs.filter((v) => v.lang.toLowerCase().startsWith('id') || /indonesia|ardi|gadis|andika|damayanti/i.test(v.name));
+  idVoice = (VOICE_PREF && idList.find((v) => v.name.toLowerCase().includes(VOICE_PREF)))
+    || idList.find((v) => /ardi/i.test(v.name))
+    || idList.find((v) => /andika/i.test(v.name))
+    || idList.find((v) => /google bahasa indonesia/i.test(v.name))
+    || idList.find((v) => /gadis|damayanti/i.test(v.name))
+    || idList[0]
     || null;
 }
 loadIdVoice();
