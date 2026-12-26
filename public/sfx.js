@@ -1,5 +1,8 @@
 // Efek suara prosedural (Web Audio API) tanpa file audio eksternal.
-const muted = new URLSearchParams(location.search).get('mute') === '1';
+const q = new URLSearchParams(location.search);
+const muted = q.get('mute') === '1';
+const bgmOff = muted || q.get('bgm') === '0';
+let bgmStarted = false;
 let ctx = null;
 let noiseBuf = null;
 const listeners = new Set();
@@ -29,8 +32,22 @@ export async function unlockAudio() {
   if (ctx.state === 'suspended') {
     try { await ctx.resume(); } catch {}
   }
+  if (ctx.state === 'running' && !bgmStarted && !bgmOff) startBgm();
   notify();
   return ctx;
+}
+function startBgm() {
+  bgmStarted = true;
+  // Progresi akor santai (C - Am - F - G) sangat pelan di latar belakang
+  const chords = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
+  let step = 0;
+  const playChord = () => {
+    if (bgmOff || !ctx || ctx.state !== 'running') return;
+    const ch = chords[step++ % chords.length];
+    ch.forEach((f, i) => tone(f, 1.8, { type: 'sine', vol: 0.022, delay: i * 0.14 }));
+  };
+  playChord();
+  setInterval(playChord, 2200);
 }
 
 // Coba aktifkan otomatis (berhasil di OBS/Live Studio), dan buka kunci saat klik/sentuh/tombol pertama.
@@ -101,6 +118,11 @@ export const sfx = {
   gift(big = false) {
     const notes = big ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046];
     notes.forEach((f, i) => tone(f, big ? 0.3 : 0.24, { type: 'triangle', vol: 0.34, delay: i * 0.065 }));
+  },
+  /** Reaksi kepedasan */
+  spicy() {
+    tone(440, 0.08, { type: 'sawtooth', vol: 0.14, slideTo: 880 });
+    tone(660, 0.12, { type: 'triangle', vol: 0.16, delay: 0.08, slideTo: 420 });
   },
   /** Follow baru */
   follow() {
