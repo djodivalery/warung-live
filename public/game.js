@@ -634,13 +634,22 @@ function updateSpeech(dt) {
   $('bubble').classList.remove('hidden');
   if (TTS && 'speechSynthesis' in window) {
     const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    const cText = clean(next.comment);
-    const spoken = next.to && cText
-      ? (cText.length > 75 ? `Komentar panjang dari ${clean(next.to)}. ${clean(next.text)}` : `Komentar dari ${clean(next.to)}, ${cText}. ${clean(next.text)}`)
-      : clean(next.text);
+    const spell = (t) => clean(t)
+      .replace(/Rp\s?(\d+)\.000\b/gi, '$1 ribu rupiah')
+      .replace(/\bbgt\b/gi, 'banget').replace(/\byg\b/gi, 'yang')
+      .replace(/\b(ga|gk|gak)\b/gi, 'enggak').replace(/\bbrp\b/gi, 'berapa')
+      .replace(/\botw\b/gi, 'segera meluncur').replace(/\bdll\b/gi, 'dan lain-lain')
+      .replace(/\s+/g, ' ').trim();
+    const spokenName = clean(next.to).replace(/[._-]+/g, ' ').trim();
+    const cText = spell(next.comment);
+    const rText = spell(next.text);
+    const spoken = spokenName && cText
+      ? (cText.length > 75 ? `Komentar panjang dari ${spokenName}... ${rText}` : `Komentar dari ${spokenName}... ${cText}... ${rText}`)
+      : rText;
     const u = new SpeechSynthesisUtterance(spoken);
     if (ttsVoice) { u.voice = ttsVoice; u.lang = ttsVoice.lang; } else { u.lang = 'id-ID'; }
-    u.rate = speechQueue.length > 2 ? 1.2 : 1.08;
+    u.rate = speechQueue.length > 3 ? 1.02 : 0.94;
+    u.pitch = 1.0;
     ttsBusy = true;
     clearTimeout(ttsWatchdog);
     ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 12000);
