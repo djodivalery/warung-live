@@ -205,8 +205,8 @@ const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.Mes
 // 3 Kursi Khusus Top 3 Pemberi Gift (sejajar, dengan jenis kursi berbeda)
 const VIP_CHAIR_CFG = [
   { rank: 1, medal: '🥇', x: 0, z: 2.85, rot: 0, color: 0xffd166, bg: 'rgba(180,120,0,.92)', type: 'throne' },
-  { rank: 2, medal: '🥈', x: -1.4, z: 2.85, rot: 0.12, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
-  { rank: 3, medal: '🥉', x: 1.4, z: 2.85, rot: -0.12, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
+  { rank: 2, medal: '🥈', x: -1.55, z: 2.85, rot: 0.12, color: 0x90caf9, bg: 'rgba(70,95,130,.92)', type: 'sofa' },
+  { rank: 3, medal: '🥉', x: 1.55, z: 2.85, rot: -0.12, color: 0xcd7f32, bg: 'rgba(120,65,25,.92)', type: 'wood' },
 ];
 const vipChairs = VIP_CHAIR_CFG.map((cfg) => {
   const g = new THREE.Group(); g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.rot; scene.add(g);
@@ -528,8 +528,8 @@ function renderVipChairs() {
     for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0x111111), x, 1.43, 0.27, sit);
     if (idx === 0) mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 6), mat(0xffd166, { metalness: 0.6 }), 0, 1.72, 0, sit); // mahkota juara 1
     const shortName = gifter.nickname.length > 10 ? gifter.nickname.slice(0, 9) + '…' : gifter.nickname;
-    const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: 0.3, bg: ch.bg });
-    lbl.position.set(0, 1.68, 0); ch.occupant.add(lbl);
+    const lbl = makeLabel(`${ch.medal} ${shortName} • ${gifter.diamonds}💎`, { height: 0.24, bg: ch.bg });
+    lbl.position.set(0, idx === 0 ? 1.98 : 1.56, 0); ch.occupant.add(lbl);
   });
 }
 function renderOrders() {
