@@ -466,8 +466,9 @@ let MENU = [];
 const orders = []; // {id, user, nickname, item, progress, vip, customer}
 let orderSeq = 0;
 const STORE_KEY = 'warung-live-state';
-const state = Object.assign({ lb: {}, gifters: {}, omzet: 0, served: 0 }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
-const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch {}
+const state = Object.assign({ lb: {}, gifters: {}, omzet: 0, served: 0 }, saved);
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
 const vipUsers = new Map(); // user -> expire time (ms)
 let likeBoost = 0, giftBoost = 0; // detik tersisa
 let lastActivity = performance.now();
