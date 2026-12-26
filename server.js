@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import { MENU } from './menu.js';
-import { replyBatch, aiEnabled, aiModel, sellerName } from './responder.js';
+import { replyBatch, aiEnabled, aiProvider, aiModel, sellerName } from './responder.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -163,6 +163,6 @@ server.listen(PORT, () => {
   console.log(`\n🍜 Warung Live berjalan di http://localhost:${PORT}`);
   console.log(`   Overlay game : http://localhost:${PORT}/`);
   console.log(`   Panel kontrol: http://localhost:${PORT}/control.html`);
-  console.log(`   AI Gemini    : ${aiEnabled() ? 'AKTIF (' + aiModel + ')' : 'NONAKTIF (pakai balasan kata kunci)'}\n`);
+  console.log(`   AI Penjawab  : ${aiEnabled() ? 'AKTIF - ' + aiProvider() + ' (' + aiModel + ')' : 'NONAKTIF (pakai kata kunci pintar)'}\n`);
   if (status.username) connectTikTok(status.username);
 });
