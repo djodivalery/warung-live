@@ -23,8 +23,8 @@ const io = new Server(server);
 // ---------------- Antrian komentar -> AI (batch) ----------------
 const pending = [];
 const lastSeen = new Map(); // cooldown per penonton
-const COOLDOWN_MS = 2500;
-const MAX_BACKLOG = 20;
+const COOLDOWN_MS = 3500;
+const MAX_BACKLOG = 6;
 const BATCH = 6;
 let seq = 0;
 let busy = false;

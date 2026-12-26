@@ -617,13 +617,13 @@ if ('speechSynthesis' in window) {
 function say(text, to = '', comment = '', priority = false) {
   const item = { text, to, comment };
   priority ? speechQueue.unshift(item) : speechQueue.push(item);
-  while (speechQueue.length > 8) speechQueue.splice(priority ? 8 : 0, 1); // buang yang terlama
+  while (speechQueue.length > 3) speechQueue.splice(priority ? 3 : 0, 1); // buang yang terlama
 }
 function updateSpeech(dt) {
   if (speaking) {
     speaking.age += dt;
     speaking.left -= dt;
-    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 12)) return;
+    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 7)) return;
     speaking = null; ttsBusy = false; $('bubble').classList.add('hidden'); return;
   }
   const next = speechQueue.shift(); if (!next) return;
@@ -636,15 +636,15 @@ function updateSpeech(dt) {
     const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
     const cText = clean(next.comment);
     const spoken = next.to && cText
-      ? (cText.length > 75 ? `Komentar panjang dari ${clean(next.to)}. ${clean(next.text)}` : `Komentar dari ${clean(next.to)}, ${cText}. ${clean(next.text)}`)
+      ? (cText.length > 75 ? `Dari ${clean(next.to)}, komentar panjang. ${clean(next.text)}` : `${clean(next.to)}: ${cText}. ${clean(next.text)}`)
       : clean(next.text);
     const u = new SpeechSynthesisUtterance(spoken);
     if (idVoice) u.voice = idVoice;
     u.lang = 'id-ID';
-    u.rate = speechQueue.length > 2 ? 1.15 : 1.05;
+    u.rate = speechQueue.length > 0 ? 1.22 : 1.08;
     ttsBusy = true;
     clearTimeout(ttsWatchdog);
-    ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 12000);
+    ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 7000);
     u.onend = u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
     if (speechSynthesis.speaking) speechSynthesis.cancel();
     setTimeout(() => speechSynthesis.speak(u), 50);
