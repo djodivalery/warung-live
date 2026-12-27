@@ -50,6 +50,7 @@
       <button class="alt" id="follow">➕ Follow</button>
       <button class="alt" id="share">🔁 Share</button>
       <button class="alt" id="vlogger">📸 Food Vlogger</button>
+      <button class="alt" id="member">👋 Penonton Masuk</button>
       <label><input type="checkbox" id="demo" /> Mode demo otomatis</label>
       <button class="alt" id="resetSales">💰 Reset uang & porsi</button>
       <button class="alt" id="reset">🔄 Reset semua</button>
@@ -105,6 +106,7 @@
   $('follow').onclick = () => s.emit('sim:follow', { user: user() });
   $('share').onclick = () => s.emit('sim:share', { user: user() });
   $('vlogger').onclick = () => s.emit('sim:vlogger');
+  $('member').onclick = () => s.emit('sim:member', { user: user() });
   $('resetSales').onclick = () => confirm('Reset uang & jumlah porsi saja (Top 3 Sultan & leaderboard tetap)?') && s.emit('game:resetSales');
   $('reset').onclick = () => confirm('Reset SEMUA (leaderboard, kursi Sultan, uang, & porsi)?') && s.emit('game:reset');
 

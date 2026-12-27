@@ -157,6 +157,7 @@ io.on('connection', (socket) => {
   socket.on('sim:follow', (d) => io.emit('follow', { uniqueId: d.user, nickname: d.user }));
   socket.on('sim:share', (d) => io.emit('share', { uniqueId: d.user, nickname: d.user }));
   socket.on('sim:vlogger', () => io.emit('vlogger:start'));
+  socket.on('sim:member', (d) => io.emit('member', { uniqueId: d?.user || 'tamu_baru', nickname: d?.user || 'tamu_baru' }));
   socket.on('game:reset', () => io.emit('game:reset'));
   socket.on('game:resetSales', () => io.emit('game:resetSales'));
 });

@@ -659,6 +659,106 @@ class Customer {
   }
 }
 
+// Penonton yang baru masuk live (mampir lewat & melambaikan tangan meski tidak memesan)
+const visitors = new Set();
+const visitorSeen = new Map();
+const VISITOR_LANES = [-2.15, -1.08, 0, 1.08, 2.15];
+class Visitor {
+  constructor(user, nickname, avatar = '') {
+    this.user = user;
+    this.state = 'walkin'; // walkin -> waving -> leaving
+    this.t = Math.random() * 6;
+    this.waveLeft = 3.1;
+    const usedX = new Set([...visitors].map((v) => v.targetX));
+    this.targetX = VISITOR_LANES.find((x) => !usedX.has(x)) ?? rand(-2.2, 2.2);
+    this.targetZ = rand(3.35, 3.85);
+    this.fromLeft = Math.random() < 0.5;
+    this.exitX = this.fromLeft ? 8.2 : -8.2;
+
+    const g = (this.group = new THREE.Group());
+    g.position.set(this.fromLeft ? -7.8 : 7.8, 0, this.targetZ);
+    g.scale.setScalar(0.68);
+    scene.add(g);
+
+    const sk = mat(pick(SKINS)), clothes = mat(new THREE.Color().setHSL(Math.random(), 0.72, 0.56));
+    this.body = new THREE.Group(); g.add(this.body);
+    mesh(new THREE.CapsuleGeometry(0.28, 0.52, 4, 12), clothes, 0, 0.72, 0, this.body);
+    mesh(new THREE.SphereGeometry(0.28, 16, 12), sk, 0, 1.4, 0, this.body);
+    mesh(new THREE.SphereGeometry(0.29, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), mat(pick([0x1a1a1a, 0x3b2314, 0x6b4423])), 0, 1.45, -0.02, this.body);
+    for (const x of [-0.09, 0.09]) mesh(new THREE.SphereGeometry(0.038, 8, 6), mat(0x111111), x, 1.43, 0.25, this.body);
+    for (const x of [-0.11, 0.11]) mesh(new THREE.CapsuleGeometry(0.075, 0.28, 4, 8), mat(0x2b2d42), x, 0.18, 0, this.body);
+    const makeArm = (side) => {
+      const p = new THREE.Group(); p.position.set(side * 0.34, 1.0, 0.04); this.body.add(p);
+      mesh(new THREE.CapsuleGeometry(0.07, 0.34, 4, 8), clothes, 0, -0.19, 0, p);
+      mesh(new THREE.SphereGeometry(0.07, 8, 6), sk, 0, -0.4, 0, p);
+      return p;
+    };
+    this.armL = makeArm(-1); this.armR = makeArm(1);
+
+    const rank = getRank(state.lb[user]?.points || 0);
+    const prefix = rank.min > 0 ? rank.icon + ' ' : '👋 ';
+    const shortName = nickname.length > 12 ? nickname.slice(0, 11) + '…' : nickname;
+    this.label = makeLabel(prefix + shortName, { height: 0.26, bg: 'rgba(16, 48, 56, .84)' });
+    this.label.position.set(0, 2.02, 0); g.add(this.label);
+    const ava = makeAvatarSprite(avatar);
+    if (ava) { ava.position.set(0, 2.38, 0); g.add(ava); }
+    visitors.add(this);
+  }
+  update(dt) {
+    this.t += dt;
+    const g = this.group;
+    if (this.state === 'walkin') {
+      const dx = this.targetX - g.position.x;
+      if (Math.abs(dx) > 0.08) {
+        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 3.1 * dt);
+        this.body.position.y = Math.abs(Math.sin(this.t * 11)) * 0.09;
+        g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, this.fromLeft ? Math.PI / 2 : -Math.PI / 2, 0.18);
+        const sw = Math.sin(this.t * 11) * 0.48;
+        this.armL.rotation.set(sw, 0, 0.1);
+        this.armR.rotation.set(-sw, 0, -0.1);
+      } else {
+        this.state = 'waving';
+        floatText('👋 Halo!', g.position.clone().add(new THREE.Vector3(0, 1.85, 0)), '#9ef0d8');
+      }
+    } else if (this.state === 'waving') {
+      this.waveLeft -= dt;
+      // Menghadap ke warung sambil melambaikan tangan
+      const lookWarung = Math.atan2(0.15 - g.position.x, -0.95 - g.position.z);
+      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, lookWarung, 0.14);
+      this.body.position.y = Math.abs(Math.sin(this.t * 6)) * 0.06;
+      this.armL.rotation.set(0.1, 0, 0.15);
+      this.armR.rotation.set(-0.2, 0, -2.5 + Math.sin(this.t * 12) * 0.4);
+      if (this.waveLeft <= 0) this.state = 'leaving';
+    } else if (this.state === 'leaving') {
+      const dx = this.exitX - g.position.x;
+      if (Math.abs(dx) > 0.15) {
+        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 3.2 * dt);
+        this.body.position.y = Math.abs(Math.sin(this.t * 11)) * 0.09;
+        g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, this.exitX > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
+        const sw = Math.sin(this.t * 11) * 0.48;
+        this.armL.rotation.set(sw, 0, 0.1);
+        this.armR.rotation.set(-sw, 0, -0.1);
+      } else {
+        this.remove();
+      }
+    }
+  }
+  remove() {
+    scene.remove(this.group); visitors.delete(this);
+    this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose(); } });
+  }
+}
+
+function spawnVisitor(user, nickname, avatar = '') {
+  if (eatCutscene || visitors.size >= 5) return false;
+  const key = user || nickname;
+  const now = performance.now();
+  if (now - (visitorSeen.get(key) || 0) < 20000) return false;
+  visitorSeen.set(key, now);
+  new Visitor(key, nickname || key, avatar);
+  return true;
+}
+
 // ============================== LOGIKA GAME ==============================
 let MENU = [];
 const orders = []; // {id, user, nickname, item, progress, vip, customer}
@@ -999,14 +1099,19 @@ socket.on('share', (d) => {
   say(`Makasih banyak kak ${n} udah bagikan live! Pesananmu jadi prioritas VIP dan kompor ngebut x2!`, n, 'membagikan live', speechQueue.length < 2);
 });
 socket.on('vlogger:start', () => startVlogger());
-let lastWelcome = 0;
+let lastWelcome = 0, lastChatWelcome = 0;
 socket.on('member', (d) => {
-  const n = d?.nickname || d?.uniqueId; if (!n) return;
+  const n = d?.nickname || d?.uniqueId, u = d?.uniqueId || n; if (!n) return;
+  spawnVisitor(u, n, d.avatar);
   const now = performance.now();
-  if (now - lastWelcome < 15000) return;
-  lastWelcome = now;
-  chatMsg(`<b>👋 ${esc(n)}</b> mampir ke warung`, 'event');
-  if (!speaking && speechQueue.length === 0) say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung ya 😁`);
+  if (now - lastChatWelcome >= 1500) {
+    lastChatWelcome = now;
+    chatMsg(`<b>👋 ${esc(n)}</b> mampir ke warung`, 'event');
+  }
+  if (now - lastWelcome >= 15000 && !speaking && speechQueue.length === 0) {
+    lastWelcome = now;
+    say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung ya 😁`);
+  }
 });
 socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
 socket.on('game:resetSales', () => { state.omzet = 0; state.served = 0; save(); $('served').textContent = '0'; $('omzet').textContent = rp(0); toast('💰 Uang & porsi di-reset ke 0!', 'follow'); });
@@ -1024,8 +1129,9 @@ if (DEMO) {
   const lines = ['pesan nasi goreng, sate, dan es teh', 'mau bakso malang sama es cendol', 'pesan pempek, seblak pedes, dan martabak', 'pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang joday', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah'];
   setInterval(() => {
     const r = Math.random(); const user = pick(names);
-    if (r < 0.68) socket.emit('sim:chat', { user, comment: pick(lines) });
-    else if (r < 0.88) socket.emit('sim:like', { user, count: 15 });
+    if (r < 0.58) socket.emit('sim:chat', { user, comment: pick(lines) });
+    else if (r < 0.74) socket.emit('sim:member', { user });
+    else if (r < 0.89) socket.emit('sim:like', { user, count: 15 });
     else if (r < 0.95) socket.emit('sim:share', { user });
     else socket.emit('sim:gift', { user, giftName: pick(['Rose', 'Donut', 'Perfume']), diamonds: pick([1, 30, 20]) });
   }, 2200);
@@ -1134,6 +1240,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   updateGame(dt); updateFlying(dt); updateSpeech(dt);
   for (const c of customers) c.update(dt);
+  for (const v of visitors) v.update(dt);
   updateVlogger(dt);
   vipChairs.forEach((ch, i) => { ch.occupant.position.y = Math.sin(t * 2.5 + i) * 0.025; });
   if (eatCutscene) {
