@@ -316,18 +316,27 @@ const eatFoodSlot = new THREE.Group(); eatFoodSlot.position.set(0, 0.92, 0.82); 
 
 let eatCutscene = null;
 const vipEatPending = new Set();
-function startFullEatCutscene(name, item, avatar = '') {
+function startFullEatCutscene(name, items, avatar = '') {
+  const list = (Array.isArray(items) ? items : [items]).filter(Boolean).slice(0, 4);
   while (eatFoodSlot.children.length) {
     const m = eatFoodSlot.children[0]; eatFoodSlot.remove(m);
     m.traverse?.((o) => { o.geometry?.dispose?.(); if (o.material) o.material.dispose(); });
   }
-  const food = makeFood(item); food.scale.setScalar(1.9); eatFoodSlot.add(food);
+  const baseScale = list.length === 1 ? 1.9 : (list.length === 2 ? 1.45 : 1.15);
+  const gap = list.length === 2 ? 0.85 : 0.62;
+  list.forEach((it, i) => {
+    const food = makeFood(it);
+    food.position.set((i - (list.length - 1) / 2) * gap, 0, list.length > 2 && (i % 2) ? 0.16 : 0);
+    food.scale.setScalar(baseScale);
+    food.userData.baseScale = baseScale;
+    eatFoodSlot.add(food);
+  });
   eatStage.visible = true;
-  eatCutscene = { left: 5.5, age: 0, item };
+  eatCutscene = { left: 5.5, age: 0, items: list };
   const ebAva = $('eb-avatar');
   if (avatar) { ebAva.src = avatar; ebAva.classList.remove('hidden'); } else { ebAva.classList.add('hidden'); }
   $('eb-name').textContent = name;
-  $('eb-food').textContent = `😋 Lagi Menikmati ${item.emoji} ${item.name}!`;
+  $('eb-food').textContent = `😋 Lagi Menikmati ${list.map((m) => `${m.emoji} ${m.name}`).join(' + ')}!`;
   $('eat-banner').classList.remove('hidden');
   $('hud').classList.add('cutscene');
 }
@@ -429,20 +438,77 @@ function updateParticles(dt) {
 
 // ============================== MAKANAN 3D ==============================
 const DRINKS = new Set(['esteh', 'cendol']);
+const BOWLS = new Set(['bakso', 'mieayam', 'mieaceh', 'soto', 'sotobanjar', 'rawon', 'cotomakassar', 'seblak', 'tinutuan', 'papeda']);
 function makeFood(item) {
   const g = new THREE.Group();
-  if (DRINKS.has(item.id)) {
-    mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.38, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), 0, 0.19, 0, g);
-    mesh(new THREE.CylinderGeometry(0.115, 0.09, 0.3, 16), mat(item.color), 0, 0.16, 0, g);
-    mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45), red, 0.05, 0.35, 0, g).rotation.z = 0.2;
+  const id = item.id;
+  if (DRINKS.has(id)) {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.1 });
+    mesh(new THREE.CylinderGeometry(0.14, 0.105, 0.42, 16), glass, 0, 0.21, 0, g);
+    if (id === 'cendol') {
+      mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.08, 14), mat(0x5c2c16), 0, 0.06, 0, g);
+      mesh(new THREE.CylinderGeometry(0.115, 0.102, 0.14, 14), mat(0x4caf50), 0, 0.17, 0, g);
+      mesh(new THREE.CylinderGeometry(0.125, 0.115, 0.08, 14), mat(0xfff8ea), 0, 0.28, 0, g);
+    } else {
+      mesh(new THREE.CylinderGeometry(0.12, 0.095, 0.3, 16), mat(0xb5531a, { transparent: true, opacity: 0.88 }), 0, 0.16, 0, g);
+      for (const [ix, iz] of [[-0.04, 0.03], [0.04, -0.03]]) mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), mat(0xe6f7ff), ix, 0.31, iz, g).rotation.set(0.3, 0.5, 0.2);
+    }
+    mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.48), red, 0.05, 0.36, 0, g).rotation.z = 0.22;
+  } else if (BOWLS.has(id)) {
+    mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.18, 20), white, 0, 0.09, 0, g);
+    mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 20), mat(item.color), 0, 0.15, 0, g);
+    if (id === 'bakso') {
+      for (const [bx, bz] of [[-0.08, 0.04], [0.08, 0.04], [0, -0.08]]) mesh(new THREE.SphereGeometry(0.075, 12, 8), mat(0x7c6f64), bx, 0.19, bz, g);
+      mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 16), mat(0xf6d365), 0, 0.16, 0.02, g).rotation.x = Math.PI / 2;
+    } else if (id === 'mieayam' || id === 'mieaceh') {
+      const m = mesh(new THREE.SphereGeometry(0.17, 14, 8), mat(id === 'mieaceh' ? 0xd94e28 : 0xf4c430), 0, 0.14, 0, g); m.scale.y = 0.45;
+      mesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x4caf50), -0.09, 0.2, 0.05, g);
+      for (const z of [-0.02, 0.03]) { const cs = mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.36), mat(0x8d5524), 0.15, 0.26, z, g); cs.rotation.z = -0.65; }
+    } else if (id === 'seblak') {
+      for (let i = 0; i < 4; i++) mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 10), mat(0xffbe0b), (i - 1.5) * 0.07, 0.17, (i % 2 ? 0.06 : -0.06), g).rotation.x = Math.PI / 2;
+      mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xff1e1e), 0, 0.19, 0, g);
+    } else {
+      mesh(new THREE.SphereGeometry(0.065, 10, 8), white, -0.06, 0.17, 0.04, g).scale.set(1.2, 0.5, 0.9);
+      mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xffb703), -0.06, 0.19, 0.04, g);
+      mesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x4caf50), 0.09, 0.18, -0.03, g);
+    }
   } else {
     mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.05, 20), white, 0, 0.03, 0, g);
-    if (item.id === 'sate') {
-      for (let k = -1; k <= 1; k++) { const s = mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), mat(item.color), 0, 0.09, k * 0.1, g); s.rotation.y = 0.2; }
+    if (id === 'sate') {
+      mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.015, 16), mat(0x6b3a1c), 0, 0.06, 0, g);
+      for (let k = -1.5; k <= 1.5; k++) {
+        const sk = new THREE.Group(); sk.position.set(0, 0.09, k * 0.075); sk.rotation.y = 0.15; g.add(sk);
+        mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.44), woodLight, 0, 0, 0, sk).rotation.z = Math.PI / 2;
+        for (const ox of [-0.08, 0, 0.08]) mesh(new THREE.SphereGeometry(0.038, 8, 6), mat(0x7a3b1d), ox, 0.01, 0, sk);
+      }
+    } else if (id === 'nasgor') {
+      const m = mesh(new THREE.SphereGeometry(0.2, 16, 10), mat(item.color), 0, 0.07, 0, g); m.scale.y = 0.55;
+      mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.02, 14), white, 0.02, 0.17, 0.02, g);
+      mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(0xffbe0b), 0.02, 0.185, 0.02, g).scale.y = 0.6;
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10), mat(0x4caf50), -0.14, 0.08, 0.1, g);
+    } else if (id === 'martabak' || id === 'bika') {
+      mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.09, 18), mat(item.color), 0, 0.09, 0, g);
+      for (const [cx, cz] of [[-0.07, 0.04], [0.06, -0.05], [0, 0.07], [0.07, 0.05]]) mesh(new THREE.BoxGeometry(0.04, 0.02, 0.04), mat(id === 'martabak' ? 0x3b1f0e : 0xffe066), cx, 0.14, cz, g);
+    } else if (id === 'lele') {
+      const fish = mesh(new THREE.CapsuleGeometry(0.065, 0.24, 4, 10), mat(0x9e5418), 0, 0.1, 0, g); fish.rotation.set(0, 0.3, Math.PI / 2);
+      mesh(new THREE.ConeGeometry(0.07, 0.1, 4), mat(0x9e5418), 0.2, 0.1, -0.06, g).rotation.z = Math.PI / 2;
+      mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xe63946), -0.1, 0.09, 0.12, g);
+    } else if (id === 'betutu' || id === 'taliwang') {
+      const body = mesh(new THREE.SphereGeometry(0.14, 12, 10), mat(item.color), -0.03, 0.12, 0, g); body.scale.set(1.3, 0.85, 0.95);
+      mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.14), white, 0.15, 0.11, 0.04, g).rotation.z = -1.1;
+      mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xff1e1e), -0.12, 0.08, 0.12, g);
+    } else if (id === 'pempek') {
+      for (const [px, pz] of [[-0.08, 0.04], [0.09, -0.03]]) { const pm = mesh(new THREE.SphereGeometry(0.085, 12, 8), mat(0xf4e3c1), px, 0.1, pz, g); pm.scale.set(1.4, 0.75, 0.9); }
+      mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.06, 12), mat(0x2b170c), 0.02, 0.08, 0.14, g);
+    } else if (id === 'gorengan') {
+      for (const [gx, gy, gz] of [[-0.08, 0.08, 0.03], [0.08, 0.08, 0.02], [0, 0.14, -0.02]]) {
+        const gf = mesh(new THREE.SphereGeometry(0.09, 10, 8), mat(item.color), gx, gy, gz, g); gf.scale.set(1.2, 0.5, 0.9);
+      }
+      mesh(new THREE.ConeGeometry(0.025, 0.1, 6), mat(0x2ecc71), 0.13, 0.09, 0.12, g).rotation.z = 1.2;
     } else {
-      const m = mesh(new THREE.SphereGeometry(0.21, 16, 10), mat(item.color), 0, 0.08, 0, g); m.scale.y = 0.55;
-      mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0x4caf50), 0.08, 0.18, 0.05, g);
-      mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xe63946), -0.07, 0.17, 0.03, g);
+      const m = mesh(new THREE.SphereGeometry(0.19, 16, 10), mat(item.color), 0, 0.08, 0, g); m.scale.y = 0.55;
+      mesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x4caf50), 0.08, 0.17, 0.05, g);
+      mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xe63946), -0.07, 0.16, 0.03, g);
     }
   }
   return g;
@@ -455,7 +521,7 @@ const customers = new Set();
 
 class Customer {
   constructor(order) {
-    this.order = order; this.state = 'walkin'; this.t = Math.random() * 10;
+    this.order = order; this.state = 'walkin'; this.t = Math.random() * 10; this.heldCount = 0;
     this.slot = SLOTS.find((s) => !s.busy); this.slot.busy = this;
     const g = (this.group = new THREE.Group());
     const fromLeft = this.slot.x < 0;
@@ -472,6 +538,25 @@ class Customer {
     this.smile.rotation.z = Math.PI;
     for (const x of [-0.12, 0.12]) mesh(new THREE.CapsuleGeometry(0.08, 0.3, 4, 8), mat(0x2b2d42), x, 0.2, 0, this.body);
     hair.castShadow = false;
+    // Lengan kiri & kanan (untuk membawa nampan/makanan)
+    const makeArm = (side) => {
+      const p = new THREE.Group(); p.position.set(side * 0.36, 1.04, 0.04); this.body.add(p);
+      mesh(new THREE.CapsuleGeometry(0.075, 0.36, 4, 8), clothes, 0, -0.2, 0, p);
+      mesh(new THREE.SphereGeometry(0.075, 8, 6), sk, 0, -0.43, 0, p);
+      return p;
+    };
+    this.armL = makeArm(-1); this.armR = makeArm(1);
+    // Nampan kayu pembawa pesanan
+    const n = order.items.length;
+    this.tray = new THREE.Group();
+    this.tray.position.set(0, 0.96, n > 1 ? 0.56 : 0.45);
+    this.tray.visible = false;
+    g.add(this.tray);
+    if (n > 1) {
+      const tw = n === 2 ? 0.96 : 1.12, td = n >= 4 ? 0.88 : 0.66;
+      mesh(new THREE.BoxGeometry(tw, 0.04, td), wood, 0, 0, 0, this.tray);
+      mesh(new THREE.BoxGeometry(tw - 0.06, 0.02, td - 0.06), woodLight, 0, 0.025, 0, this.tray);
+    }
     // label nama + gelembung pesanan
     const vip = order.vip ? '👑 ' : '';
     this.label = makeLabel(vip + (order.nickname.length > 12 ? order.nickname.slice(0, 11) + '…' : order.nickname), { height: 0.3, bg: order.vip ? 'rgba(180,120,0,.85)' : 'rgba(20,10,5,.72)' });
@@ -481,25 +566,59 @@ class Customer {
     this.bubbleCanvas = document.createElement('canvas'); this.bubbleCanvas.width = this.bubbleCanvas.height = 128;
     this.bubbleTex = canvasTex(this.bubbleCanvas);
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.bubbleTex, transparent: true, depthWrite: false }));
-    this.bubble.scale.setScalar(0.55); this.bubble.position.set(this.slot.x < 0 ? -0.45 : 0.45, 1.3, 0.3); this.bubble.renderOrder = 11; g.add(this.bubble);
-    this.drawBubble(0);
+    this.bubble.scale.setScalar(n > 1 ? 0.66 : 0.55); this.bubble.position.set(this.slot.x < 0 ? -0.45 : 0.45, 1.32, 0.3); this.bubble.renderOrder = 11; g.add(this.bubble);
+    this.drawBubble(0, 0);
     customers.add(this);
   }
-  drawBubble(progress) {
+  traySlot(idx) {
+    const n = this.order.items.length;
+    if (n <= 1) return { pos: [0, 0, 0], scale: 1.1 };
+    if (n === 2) return { pos: [idx === 0 ? -0.24 : 0.24, 0.04, 0], scale: 0.88 };
+    if (n === 3) return { pos: [[-0.29, 0.04, -0.07], [0.29, 0.04, -0.07], [0, 0.04, 0.16]][idx] || [0, 0.04, 0], scale: 0.8 };
+    return { pos: [[-0.25, 0.04, -0.17], [0.25, 0.04, -0.17], [-0.25, 0.04, 0.17], [0.25, 0.04, 0.17]][idx] || [0, 0.04, 0], scale: 0.74 };
+  }
+  getDishTargetWorld(idx) {
+    const { pos } = this.traySlot(idx);
+    this.group.updateMatrixWorld(true);
+    return new THREE.Vector3(pos[0], pos[1], pos[2]).applyMatrix4(this.tray.matrixWorld);
+  }
+  drawBubble(progress, cookedCount = 0) {
     const g = this.bubbleCanvas.getContext('2d'); g.clearRect(0, 0, 128, 128);
     g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
     g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,.12)'; g.stroke();
     if (progress > 0) { g.strokeStyle = '#06d6a0'; g.beginPath(); g.arc(64, 64, 54, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2); g.stroke(); }
-    g.font = '64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.order.item.emoji, 64, 70);
+    const items = this.order.items;
+    const pts = items.length === 1 ? [[64, 68, 60]]
+      : items.length === 2 ? [[42, 66, 38], [86, 66, 38]]
+      : items.length === 3 ? [[43, 50, 34], [85, 50, 34], [64, 84, 34]]
+      : [[44, 48, 30], [84, 48, 30], [44, 84, 30], [84, 84, 30]];
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    items.forEach((it, i) => {
+      const [x, y, sz] = pts[i] || [64, 64, 30];
+      g.save();
+      g.globalAlpha = i < cookedCount ? 0.35 : 1;
+      g.font = `${sz}px serif`;
+      g.fillText(it.emoji, x, y);
+      if (i < cookedCount) { g.globalAlpha = 1; g.font = 'bold 18px sans-serif'; g.fillStyle = '#06d6a0'; g.fillText('✓', x + sz * 0.32, y - sz * 0.25); }
+      g.restore();
+    });
     this.bubbleTex.needsUpdate = true;
   }
-  serve(food) {
-    this.state = 'served'; this.food = food; this.wait = 1.8;
-    food.position.set(0, 0.95, 0.42); food.scale.setScalar(1.1); this.group.add(food);
+  addDeliveredFood(food, idx) {
+    this.tray.visible = true;
+    const { pos, scale } = this.traySlot(idx);
+    food.position.set(pos[0], pos[1], pos[2]);
+    food.scale.setScalar(scale);
+    this.tray.add(food);
+    this.heldCount++;
+  }
+  finishServing() {
+    this.state = 'served'; this.wait = this.order.items.length > 1 ? 2.8 : 1.9;
     this.bubble.visible = false; this.smile.scale.set(1.4, 1.6, 1);
+    const total = this.order.items.reduce((sum, m) => sum + m.price, 0);
     const p = this.group.position.clone().add(new THREE.Vector3(0, 1.9, 0));
-    for (let i = 0; i < 6; i++) spawnSprite(TEX.heart, p, new THREE.Vector3(rand(-0.8, 0.8), rand(1, 2), 0), { life: 1.4, size: 0.25 });
-    floatText('+' + rp(this.order.item.price), p.clone().add(new THREE.Vector3(0, 0.6, 0)));
+    for (let i = 0; i < (this.order.items.length > 1 ? 9 : 6); i++) spawnSprite(TEX.heart, p, new THREE.Vector3(rand(-0.8, 0.8), rand(1, 2), 0), { life: 1.4, size: 0.25 });
+    floatText('+' + rp(total), p.clone().add(new THREE.Vector3(0, 0.6, 0)));
     if (this.order.spicy) {
       for (let i = 0; i < 8; i++) spawnSprite(TEX.spark, p, new THREE.Vector3(rand(-0.9, 0.9), rand(1.2, 2.4), 0), { life: 1.2, size: 0.28 });
       floatText('🔥 HAAAH PEDES!', p.clone().add(new THREE.Vector3(0, 1.05, 0)), '#ff4d4d');
@@ -522,6 +641,15 @@ class Customer {
       g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, -this.slot.x * 0.12, 0.1);
       this.body.position.y = this.state === 'served' ? Math.abs(Math.sin(this.t * 9)) * 0.25 : Math.sin(this.t * 2) * 0.02;
       if (this.state === 'served' && (this.wait -= dt) <= 0) { this.state = 'leaving'; this.slot.busy = null; this.slot = { ...this.slot }; }
+    }
+    if (this.heldCount > 0) {
+      this.armL.rotation.set(-1.12, 0, -0.22);
+      this.armR.rotation.set(-1.12, 0, 0.22);
+      this.tray.position.y = 0.96 + (this.state === 'served' ? Math.abs(Math.sin(this.t * 9)) * 0.2 : (this.state === 'leaving' ? Math.abs(Math.sin(this.t * 11)) * 0.08 : 0));
+    } else {
+      const swing = this.state === 'walkin' ? Math.sin(this.t * 11) * 0.45 : Math.sin(this.t * 2) * 0.04;
+      this.armL.rotation.set(swing, 0, 0.1);
+      this.armR.rotation.set(-swing, 0, -0.1);
     }
   }
   remove() {
@@ -551,18 +679,21 @@ function addPoints(user, nickname, pts, avatar = '') {
 }
 
 const SPICY_RE = /\b(pedas|pedes|cabe|cabai|sambal|sambel|level|rica|mampus|dower)\b/i;
-function addOrder(user, nickname, itemId, avatar = '', spicy = false) {
-  const item = MENU.find((m) => m.id === itemId);
-  if (!item) return false;
+function addOrder(user, nickname, itemIds, avatar = '', spicy = false) {
+  const raw = Array.isArray(itemIds) ? itemIds : [itemIds];
+  const items = raw.map((id) => MENU.find((m) => m.id === id)).filter(Boolean).slice(0, 4);
+  if (!items.length) return false;
   if (orders.filter((o) => o.user === user).length >= 2) return false; // anti-spam
   const vip = (vipUsers.get(user) || 0) > Date.now();
-  const o = { id: ++orderSeq, user, nickname, avatar, spicy, item, progress: 0, vip, customer: null };
-  if (vip) { const idx = orders.findIndex((x, i) => i > 0 && !x.vip && x.progress === 0); idx === -1 ? orders.push(o) : orders.splice(idx, 0, o); }
+  const o = { id: ++orderSeq, user, nickname, avatar, spicy, items, item: items[0], cookedCount: 0, progress: 0, vip, customer: null };
+  if (vip) { const idx = orders.findIndex((x, i) => i > 0 && !x.vip && x.progress === 0 && x.cookedCount === 0); idx === -1 ? orders.push(o) : orders.splice(idx, 0, o); }
   else orders.push(o);
-  const idx = MENU.indexOf(item);
+  const idx = MENU.indexOf(items[0]);
   if (idx >= 0 && Math.floor(idx / 12) !== menuPage) { menuPage = Math.floor(idx / 12); renderMenu(); }
-  const el = document.querySelector(`.menu-item[data-id="${item.id}"]`);
-  if (el) { el.classList.remove('hot'); void el.offsetWidth; el.classList.add('hot'); }
+  for (const it of items) {
+    const el = document.querySelector(`.menu-item[data-id="${it.id}"]`);
+    if (el) { el.classList.remove('hot'); void el.offsetWidth; el.classList.add('hot'); }
+  }
   sfx.order();
   renderOrders();
   return true;
@@ -582,32 +713,41 @@ let renderTimer = 0, sizzleTimer = 0;
 function updateGame(dt) {
   feverBoost = Math.max(0, feverBoost - dt); likeBoost = Math.max(0, likeBoost - dt); giftBoost = Math.max(0, giftBoost - dt);
   assignCustomers();
-  const active = orders.find((o) => o.customer?.state === 'waiting');
+  const active = orders.find((o) => o.customer?.state === 'waiting' && o.cookedCount < o.items.length);
   cooking = !!active;
   if (active) {
-    wokFood.visible = true; wokFood.material.color.set(active.item.color);
-    active.progress += (dt * speed()) / active.item.cook;
-    active.customer.drawBubble(Math.min(1, active.progress));
+    const curItem = active.items[active.cookedCount];
+    const cookScale = active.items.length > 1 ? 0.72 : 1;
+    wokFood.visible = true; wokFood.material.color.set(curItem.color);
+    active.progress += (dt * speed()) / (curItem.cook * cookScale);
+    active.customer.drawBubble((active.cookedCount + Math.min(1, active.progress)) / active.items.length, active.cookedCount);
     if ((sizzleTimer -= dt) <= 0) { sfx.sizzle(); sizzleTimer = 0.55; }
     if (Math.random() < dt * 8) spawnSprite(TEX.spark, new THREE.Vector3(0.75 + rand(-0.2, 0.2), 2.05, rand(-0.1, 0.2)), new THREE.Vector3(rand(-0.5, 0.5), rand(1, 2), 0), { life: 0.5, size: 0.12, gravity: -3 });
-    if (active.progress >= 1) serveOrder(active);
+    if (active.progress >= 1) {
+      const dishIdx = active.cookedCount;
+      active.cookedCount++;
+      active.progress = 0;
+      const isFinal = active.cookedCount >= active.items.length;
+      if (isFinal) orders.splice(orders.indexOf(active), 1);
+      serveDish(active, dishIdx, isFinal);
+    }
   } else wokFood.visible = false;
   if ((renderTimer -= dt) <= 0) { renderTimer = 0.15; renderOrders(); renderBoost(); }
 }
 
-function serveOrder(o) {
-  orders.splice(orders.indexOf(o), 1);
+function serveDish(o, dishIdx, isFinal) {
   const cust = o.customer;
-  const food = makeFood(o.item);
+  const curItem = o.items[dishIdx];
+  const food = makeFood(curItem);
   const start = new THREE.Vector3(0.75, 2.1, 0);
-  const end = cust.group.position.clone().add(new THREE.Vector3(0, 0.85, 0.35));
+  const end = cust.getDishTargetWorld(dishIdx);
   food.position.copy(start); scene.add(food);
-  cust.state = 'incoming';
-  flying.push({ food, start, end, t: 0, cust });
+  if (isFinal) cust.state = 'incoming';
+  flying.push({ food, start, end, t: 0, cust, dishIdx, isFinal, order: o });
   const prevTier = Math.floor(state.omzet / 500000);
-  state.served++; state.omzet += o.item.price; save();
+  state.served++; state.omzet += curItem.price; save();
   if (Math.floor(state.omzet / 500000) > prevTier) triggerFever(`Omzet tembus ${rp(Math.floor(state.omzet / 500000) * 500000)}!`);
-  addPoints(o.user, o.nickname, 10);
+  addPoints(o.user, o.nickname, 10, o.avatar);
   $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 onAudioState((st) => $('sound-btn').classList.toggle('hidden', st !== 'locked'));
 $('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
@@ -615,10 +755,19 @@ $('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
 const flying = [];
 function updateFlying(dt) {
   for (let i = flying.length - 1; i >= 0; i--) {
-    const f = flying[i]; f.t = Math.min(1, f.t + dt / 0.75);
-    const p = f.start.clone().lerp(f.end, f.t); p.y += Math.sin(f.t * Math.PI) * 1.4;
+    const f = flying[i]; f.t = Math.min(1, f.t + dt / 0.72);
+    const p = f.start.clone().lerp(f.end, f.t); p.y += Math.sin(f.t * Math.PI) * 1.35;
     f.food.position.copy(p); f.food.rotation.y += dt * 8;
-    if (f.t >= 1) { scene.remove(f.food); f.food.rotation.set(0, 0, 0); f.cust.serve(f.food); sfx.serve(); if (vipEatPending.delete(f.cust.order.user)) startFullEatCutscene(f.cust.order.nickname, f.cust.order.item, f.cust.order.avatar); flying.splice(i, 1); }
+    if (f.t >= 1) {
+      scene.remove(f.food); f.food.rotation.set(0, 0, 0);
+      f.cust.addDeliveredFood(f.food, f.dishIdx);
+      sfx.serve();
+      if (f.cust.heldCount >= f.order.items.length) {
+        f.cust.finishServing();
+        if (vipEatPending.delete(f.order.user)) startFullEatCutscene(f.order.nickname, f.order.items, f.order.avatar);
+      }
+      flying.splice(i, 1);
+    }
   }
 }
 
@@ -653,7 +802,11 @@ function renderVipChairs() {
 }
 function renderOrders() {
   const shown = orders.slice(0, 5);
-  $('order-list').innerHTML = shown.map((o) => `<li class="${o.vip ? 'vip' : ''}"><div class="row"><span>${o.item.emoji} ${o.item.name}</span></div><div class="row"><span class="who">${o.vip ? '👑 ' : ''}${esc(o.nickname)}</span></div><div class="bar"><i style="width:${Math.min(100, o.progress * 100)}%"></i></div></li>`).join('') || '<li style="opacity:.6">Kosong, ayo pesan!</li>';
+  $('order-list').innerHTML = shown.map((o) => {
+    const title = o.items.length > 1 ? o.items.map((m) => `${m.emoji}${m.name}`).join(' + ') : `${o.items[0].emoji} ${o.items[0].name}`;
+    const pct = Math.min(100, ((o.cookedCount + o.progress) / o.items.length) * 100);
+    return `<li class="${o.vip ? 'vip' : ''}"><div class="row"><span>${title}</span></div><div class="row"><span class="who">${o.vip ? '👑 ' : ''}${esc(o.nickname)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></li>`;
+  }).join('') || '<li style="opacity:.6">Kosong, ayo pesan!</li>';
   $('order-more').textContent = orders.length > 5 ? `+${orders.length - 5} pesanan lagi` : '';
 }
 function renderBoost() {
@@ -747,10 +900,11 @@ function setConn(s) {
 }
 socket.on('chat', (d) => { lastActivity = performance.now(); chatMsg(`<b>${esc(d.nickname)}</b>: ${esc(d.comment)}`); });
 socket.on('reply', (d) => {
-  const isSpicy = d.order === 'seblak' || d.order === 'taliwang' || SPICY_RE.test(d.comment || '');
-  const ok = d.order ? addOrder(d.user, d.nickname, d.order, d.avatar, isSpicy) : false;
+  const ids = (d.orders && d.orders.length) ? d.orders : (d.order ? [d.order] : []);
+  const isSpicy = ids.some((id) => id === 'seblak' || id === 'taliwang') || SPICY_RE.test(d.comment || '');
+  const ok = ids.length ? addOrder(d.user, d.nickname, ids, d.avatar, isSpicy) : false;
   let text = d.reply;
-  if (d.order && !ok) text = `Sabar ya kak ${d.nickname}, pesananmu yang tadi belum selesai 🙏`;
+  if (ids.length && !ok) text = `Sabar ya kak ${d.nickname}, pesananmu yang tadi belum selesai 🙏`;
   say(text, d.nickname, d.comment);
   chatMsg(`<b>🧑‍🍳 ${esc(d.nickname)}</b> ← ${esc(text)}`, 'reply');
 });
@@ -820,7 +974,7 @@ setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking &&
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)
 if (DEMO) {
   const names = ['budi_santoso', 'sitinur', 'agus.ganteng', 'mbak_rina', 'dedek_gemoy', 'joko99', 'putri.ayu', 'rizky_ff'];
-  const lines = ['pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang ujang', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah', 'martabak coklat keju', 'ada pizza ga bang?', 'bang menu apa aja'];
+  const lines = ['pesan nasi goreng, sate, dan es teh', 'mau bakso malang sama es cendol', 'pesan pempek, seblak pedes, dan martabak', 'pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang joday', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah'];
   setInterval(() => {
     const r = Math.random(); const user = pick(names);
     if (r < 0.75) socket.emit('sim:chat', { user, comment: pick(lines) });
@@ -861,7 +1015,7 @@ renderer.setAnimationLoop(() => {
     eatArmR.rotation.z = 0.25 + bite * 0.15;
     eatHead.rotation.x = Math.max(0, bite) * 0.2;
     eatMouth.scale.set(1.3, 0.35 + Math.abs(Math.sin(eatCutscene.age * 12)) * 1.1, 0.6);
-    if (eatFoodSlot.children[0]) eatFoodSlot.children[0].scale.setScalar(Math.max(0.7, 1.9 * (1 - p * 0.55)));
+    for (const ch of eatFoodSlot.children) { const bs = ch.userData.baseScale || 1.9; ch.scale.setScalar(Math.max(0.45, bs * (1 - p * 0.5))); }
     if (Math.random() < dt * 6) spawnSprite(TEX.steam, new THREE.Vector3(rand(-0.3, 0.3), 43.1, 0.85), new THREE.Vector3(rand(-0.15, 0.15), 0.7, 0), { life: 1.4, size: 0.35, grow: 0.5, opacity: 0.65 });
     if (Math.random() < dt * 5) spawnSprite(TEX.heart, new THREE.Vector3(rand(-1.2, 1.2), 43.6, 0.3), new THREE.Vector3(rand(-0.5, 0.5), rand(1.2, 2.2), 0), { life: 1.4, size: 0.35 });
     camera.position.set(Math.sin(eatCutscene.age * 0.8) * 0.35, 43.7, 4.6);

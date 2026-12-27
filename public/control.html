@@ -74,7 +74,10 @@
   s.on('init', (d) => showStatus(d.status));
   s.on('status', showStatus);
   s.on('chat', (d) => log(`💬 <b>${esc(d.nickname)}</b>: ${esc(d.comment)}`));
-  s.on('reply', (d) => log(`🧑‍🍳 → <b>${esc(d.nickname)}</b>: ${esc(d.reply)} ${d.order ? '🍽️ [' + d.order + ']' : ''} <span class="muted">(${d.source})</span>`));
+  s.on('reply', (d) => {
+    const ids = (d.orders && d.orders.length) ? d.orders : (d.order ? [d.order] : []);
+    log(`🧑‍🍳 → <b>${esc(d.nickname)}</b>: ${esc(d.reply)} ${ids.length ? '🍽️ [' + ids.join(', ') + ']' : ''} <span class="muted">(${d.source})</span>`);
+  });
   s.on('gift', (d) => log(`🎁 <b>${esc(d.nickname || d.uniqueId)}</b> ${esc(d.giftName)} x${d.count} (${d.diamonds}💎)`));
 
   $('connect').onclick = () => s.emit('tiktok:connect', $('username').value);
@@ -91,7 +94,7 @@
   $('reset').onclick = () => confirm('Reset SEMUA (leaderboard, kursi Sultan, uang, & porsi)?') && s.emit('game:reset');
 
   const names = ['budi_santoso', 'sitinur', 'agus.ganteng', 'mbak_rina', 'dedek_gemoy', 'joko99', 'putri.ayu', 'rizky_ff'];
-  const lines = ['pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah', 'martabak coklat keju', 'ada pizza ga bang?', 'bang menu apa aja', 'gado gado 1', 'rendang mantap'];
+  const lines = ['pesan bakso 1 bang', 'pesan nasi goreng, sate, sama es teh', 'nasi goreng pedes ya', 'halo bang', 'mau pempek, seblak pedes, dan cendol', 'mie ayam satu', 'harga sate berapa?', 'pesan bakso sama es teh manis dong', 'laper bgt pengen yang berkuah', 'martabak coklat keju', 'ada pizza ga bang?', 'bang menu apa aja', 'gado gado 1', 'rendang mantap'];
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   let demo = null;
   $('demo').onchange = (e) => {
