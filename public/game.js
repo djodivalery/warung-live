@@ -662,22 +662,22 @@ class Customer {
 // Penonton yang baru masuk live (mampir lewat & melambaikan tangan meski tidak memesan)
 const visitors = new Set();
 const visitorSeen = new Map();
-const VISITOR_LANES = [-2.15, -1.08, 0, 1.08, 2.15];
+const VISITOR_LANES = [-1.55, -0.78, 0, 0.78, 1.55];
 class Visitor {
   constructor(user, nickname, avatar = '') {
     this.user = user;
     this.state = 'walkin'; // walkin -> waving -> leaving
     this.t = Math.random() * 6;
-    this.waveLeft = 3.1;
+    this.waveLeft = 3.4;
     const usedX = new Set([...visitors].map((v) => v.targetX));
-    this.targetX = VISITOR_LANES.find((x) => !usedX.has(x)) ?? rand(-2.2, 2.2);
-    this.targetZ = rand(3.35, 3.85);
+    this.targetX = VISITOR_LANES.find((x) => !usedX.has(x)) ?? rand(-1.5, 1.5);
+    this.targetZ = rand(2.25, 2.7);
     this.fromLeft = Math.random() < 0.5;
-    this.exitX = this.fromLeft ? 8.2 : -8.2;
+    this.exitX = this.fromLeft ? 4.3 : -4.3;
 
     const g = (this.group = new THREE.Group());
-    g.position.set(this.fromLeft ? -7.8 : 7.8, 0, this.targetZ);
-    g.scale.setScalar(0.68);
+    g.position.set(this.fromLeft ? -3.9 : 3.9, 0, this.targetZ);
+    g.scale.setScalar(0.7);
     scene.add(g);
 
     const sk = mat(pick(SKINS)), clothes = mat(new THREE.Color().setHSL(Math.random(), 0.72, 0.56));
@@ -698,7 +698,7 @@ class Visitor {
     const rank = getRank(state.lb[user]?.points || 0);
     const prefix = rank.min > 0 ? rank.icon + ' ' : '👋 ';
     const shortName = nickname.length > 12 ? nickname.slice(0, 11) + '…' : nickname;
-    this.label = makeLabel(prefix + shortName, { height: 0.26, bg: 'rgba(16, 48, 56, .84)' });
+    this.label = makeLabel(prefix + shortName, { height: 0.26, bg: 'rgba(16, 68, 76, .88)' });
     this.label.position.set(0, 2.02, 0); g.add(this.label);
     const ava = makeAvatarSprite(avatar);
     if (ava) { ava.position.set(0, 2.38, 0); g.add(ava); }
@@ -710,7 +710,7 @@ class Visitor {
     if (this.state === 'walkin') {
       const dx = this.targetX - g.position.x;
       if (Math.abs(dx) > 0.08) {
-        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 3.1 * dt);
+        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 2.8 * dt);
         this.body.position.y = Math.abs(Math.sin(this.t * 11)) * 0.09;
         g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, this.fromLeft ? Math.PI / 2 : -Math.PI / 2, 0.18);
         const sw = Math.sin(this.t * 11) * 0.48;
@@ -722,9 +722,8 @@ class Visitor {
       }
     } else if (this.state === 'waving') {
       this.waveLeft -= dt;
-      // Menghadap ke warung sambil melambaikan tangan
-      const lookWarung = Math.atan2(0.15 - g.position.x, -0.95 - g.position.z);
-      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, lookWarung, 0.14);
+      // Menghadap serong ke depan warung & kamera sambil melambaikan tangan
+      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, -this.targetX * 0.22, 0.14);
       this.body.position.y = Math.abs(Math.sin(this.t * 6)) * 0.06;
       this.armL.rotation.set(0.1, 0, 0.15);
       this.armR.rotation.set(-0.2, 0, -2.5 + Math.sin(this.t * 12) * 0.4);
@@ -732,7 +731,7 @@ class Visitor {
     } else if (this.state === 'leaving') {
       const dx = this.exitX - g.position.x;
       if (Math.abs(dx) > 0.15) {
-        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 3.2 * dt);
+        g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 2.9 * dt);
         this.body.position.y = Math.abs(Math.sin(this.t * 11)) * 0.09;
         g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, this.exitX > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
         const sw = Math.sin(this.t * 11) * 0.48;
@@ -753,7 +752,8 @@ function spawnVisitor(user, nickname, avatar = '') {
   if (eatCutscene || visitors.size >= 5) return false;
   const key = user || nickname;
   const now = performance.now();
-  if (now - (visitorSeen.get(key) || 0) < 20000) return false;
+  const prev = visitorSeen.get(key);
+  if (prev !== undefined && now - prev < 18000) return false;
   visitorSeen.set(key, now);
   new Visitor(key, nickname || key, avatar);
   return true;
@@ -1099,7 +1099,7 @@ socket.on('share', (d) => {
   say(`Makasih banyak kak ${n} udah bagikan live! Pesananmu jadi prioritas VIP dan kompor ngebut x2!`, n, 'membagikan live', speechQueue.length < 2);
 });
 socket.on('vlogger:start', () => startVlogger());
-let lastWelcome = 0, lastChatWelcome = 0;
+let lastWelcome = -20000, lastChatWelcome = -20000;
 socket.on('member', (d) => {
   const n = d?.nickname || d?.uniqueId, u = d?.uniqueId || n; if (!n) return;
   spawnVisitor(u, n, d.avatar);
@@ -1127,14 +1127,20 @@ setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking &&
 if (DEMO) {
   const names = ['budi_santoso', 'sitinur', 'agus.ganteng', 'mbak_rina', 'dedek_gemoy', 'joko99', 'putri.ayu', 'rizky_ff'];
   const lines = ['pesan nasi goreng, sate, dan es teh', 'mau bakso malang sama es cendol', 'pesan pempek, seblak pedes, dan martabak', 'pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang joday', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah'];
+  let demoStep = 0;
   setInterval(() => {
-    const r = Math.random(); const user = pick(names);
-    if (r < 0.58) socket.emit('sim:chat', { user, comment: pick(lines) });
-    else if (r < 0.74) socket.emit('sim:member', { user });
-    else if (r < 0.89) socket.emit('sim:like', { user, count: 15 });
-    else if (r < 0.95) socket.emit('sim:share', { user });
-    else socket.emit('sim:gift', { user, giftName: pick(['Rose', 'Donut', 'Perfume']), diamonds: pick([1, 30, 20]) });
-  }, 2200);
+    const user = names[demoStep % names.length];
+    if (demoStep % 4 === 0) {
+      socket.emit('sim:member', { user });
+    } else {
+      const r = Math.random();
+      if (r < 0.68) socket.emit('sim:chat', { user, comment: pick(lines) });
+      else if (r < 0.88) socket.emit('sim:like', { user, count: 15 });
+      else if (r < 0.95) socket.emit('sim:share', { user });
+      else socket.emit('sim:gift', { user, giftName: pick(['Rose', 'Donut', 'Perfume']), diamonds: pick([1, 30, 20]) });
+    }
+    demoStep++;
+  }, 1900);
 }
 
 // ============================== EVENT FOOD VLOGGER 3D ==============================
