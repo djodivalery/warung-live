@@ -25,7 +25,7 @@ const io = new Server(server);
 const pending = [];
 const lastSeen = new Map(); // cooldown per penonton
 const COOLDOWN_MS = 1200;
-const MAX_BACKLOG = 12;
+const MAX_BACKLOG = 20;
 const BATCH = 6;
 let seq = 0;
 let busy = false;
@@ -59,6 +59,7 @@ async function pump() {
     }
   } finally {
     busy = false;
+    if (pending.length) setTimeout(pump, 10);
   }
 }
 setInterval(pump, 250);

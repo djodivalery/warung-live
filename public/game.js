@@ -964,46 +964,127 @@ function toast(text, cls = '') {
 
 // ---------- gelembung bicara penjual ----------
 const speechQueue = [];
-let speaking = null, cooking = false, cheer = 0, ttsBusy = false, ttsWatchdog = null;
+const MAX_SPEECH_QUEUE = 12;
+let speaking = null, cooking = false, cheer = 0;
+let ttsBusy = false, ttsStarted = false, ttsToken = 0, ttsWatchdog = null, ttsTimer = null, activeUtterance = null;
 if ('speechSynthesis' in window) {
-  setInterval(() => { if (speechSynthesis.speaking && speechSynthesis.paused) speechSynthesis.resume(); }, 4000);
+  setInterval(() => { if (speechSynthesis.speaking && speechSynthesis.paused) speechSynthesis.resume(); }, 2000);
+  addEventListener('pagehide', () => speechSynthesis.cancel());
+}
+function clearTtsTimers() {
+  clearTimeout(ttsWatchdog); ttsWatchdog = null;
+  clearTimeout(ttsTimer); ttsTimer = null;
+}
+function cleanSpeechText(t) {
+  return String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0E\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
 }
 function say(text, to = '', comment = '', priority = false) {
-  const item = { text, to, comment };
-  priority ? speechQueue.unshift(item) : speechQueue.push(item);
-  while (speechQueue.length > 3) speechQueue.splice(priority ? 3 : 0, 1); // buang yang terlama
+  const item = { text, to, comment, priority };
+  if (priority) {
+    let idx = 0;
+    while (idx < speechQueue.length && speechQueue[idx].priority) idx++;
+    speechQueue.splice(idx, 0, item);
+  } else {
+    speechQueue.push(item);
+  }
+  while (speechQueue.length > MAX_SPEECH_QUEUE) {
+    const dropIdx = speechQueue.findIndex((x) => !x.priority);
+    speechQueue.splice(dropIdx >= 0 ? dropIdx : 0, 1);
+  }
 }
 function updateSpeech(dt) {
   if (speaking) {
     speaking.age += dt;
     speaking.left -= dt;
-    const doneSpeaking = !TTS || (!ttsBusy && speaking.age > 0.6);
-    if (speechQueue.length > 0 && doneSpeaking && speaking.age > 1.2) speaking.left = 0;
-    if (speaking.left > 0 || (TTS && ttsBusy && speaking.age < 6)) return;
-    speaking = null; ttsBusy = false; $('bubble').classList.add('hidden'); return;
+    if (TTS && 'speechSynthesis' in window && ttsBusy) {
+      if (speechSynthesis.speaking) ttsStarted = true;
+      if (!ttsStarted && speaking.age > 2.5 && !speechSynthesis.speaking && !speechSynthesis.pending) {
+        ttsBusy = false;
+        clearTtsTimers();
+      } else if (ttsStarted && !speechSynthesis.speaking && !speechSynthesis.pending) {
+        speaking.silentFor = (speaking.silentFor || 0) + dt;
+        if (speaking.silentFor > 0.7) {
+          ttsBusy = false;
+          clearTtsTimers();
+          if (speaking.doneAge == null) speaking.doneAge = speaking.age;
+        }
+      } else {
+        speaking.silentFor = 0;
+      }
+      if (ttsBusy && speaking.age < speaking.maxWait) return;
+      if (ttsBusy && speaking.age >= speaking.maxWait) {
+        ttsToken++;
+        if (activeUtterance) { activeUtterance.onstart = activeUtterance.onend = activeUtterance.onerror = null; activeUtterance = null; }
+        ttsBusy = false;
+        clearTtsTimers();
+        if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      }
+    }
+    if (!ttsBusy) {
+      const gapOk = speechQueue.length > 0 && speaking.doneAge != null && (speaking.age - speaking.doneAge) >= 0.28;
+      if (ttsStarted && speechQueue.length > 0 && speaking.doneAge != null && !gapOk) return;
+      if (speaking.left > 0) {
+        const pauseDone = ttsStarted && gapOk;
+        const silentQueueSkip = !TTS && speechQueue.length > 0 && speaking.age > 1.4;
+        if (!pauseDone && !silentQueueSkip) return;
+      }
+    }
+    clearTtsTimers();
+    speaking = null; ttsBusy = false; ttsStarted = false;
+    $('bubble').classList.add('hidden');
+    return;
   }
   const next = speechQueue.shift(); if (!next) return;
-  const fast = speechQueue.length > 3 ? 0.65 : 1;
-  speaking = { ...next, age: 0, left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast };
-  $('bubble-to').innerHTML = next.to ? `@${esc(next.to)} <small>${esc(next.comment).slice(0, 50)}</small>` : '';
+  const toName = cleanSpeechText(next.to), cText = cleanSpeechText(next.comment), rText = cleanSpeechText(next.text);
+  const spoken = toName && cText
+    ? (cText.length > 75 ? `Dari ${toName}, komentar panjang. ${rText}` : `${toName}: ${cText}. ${rText}`)
+    : rText;
+  const fast = speechQueue.length > 4 ? 0.75 : 1;
+  speaking = {
+    ...next,
+    age: 0,
+    left: clamp(2 + next.text.length * 0.045, 2.6, 6) * fast,
+    maxWait: clamp(8 + spoken.length * 0.14, 12, 28),
+    doneAge: null,
+    silentFor: 0,
+  };
+  const previewComment = String(next.comment || '').slice(0, 50);
+  $('bubble-to').innerHTML = next.to ? `@${esc(next.to)} <small>${esc(previewComment)}</small>` : '';
   $('bubble-text').textContent = next.text;
   $('bubble').classList.remove('hidden');
-  if (TTS && 'speechSynthesis' in window) {
-    const clean = (t) => String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    const cText = clean(next.comment);
-    const spoken = next.to && cText
-      ? (cText.length > 75 ? `Dari ${clean(next.to)}, komentar panjang. ${clean(next.text)}` : `${clean(next.to)}: ${cText}. ${clean(next.text)}`)
-      : clean(next.text);
+  if (TTS && 'speechSynthesis' in window && spoken) {
+    const myToken = ++ttsToken;
+    clearTtsTimers();
+    if (activeUtterance) { activeUtterance.onstart = activeUtterance.onend = activeUtterance.onerror = null; }
     const u = new SpeechSynthesisUtterance(spoken);
+    activeUtterance = u;
     if (idVoice) u.voice = idVoice;
     u.lang = 'id-ID';
-    u.rate = speechQueue.length > 0 ? 1.22 : 1.08;
+    u.rate = speechQueue.length >= 3 ? 1.18 : (speechQueue.length > 0 ? 1.12 : 1.06);
     ttsBusy = true;
-    clearTimeout(ttsWatchdog);
-    ttsWatchdog = setTimeout(() => { ttsBusy = false; }, 7000);
-    u.onend = u.onerror = () => { ttsBusy = false; clearTimeout(ttsWatchdog); };
-    if (speechSynthesis.speaking) speechSynthesis.cancel();
-    setTimeout(() => speechSynthesis.speak(u), 50);
+    ttsStarted = false;
+    ttsWatchdog = setTimeout(() => {
+      if (myToken !== ttsToken) return;
+      ttsBusy = false;
+      if (speaking && speaking.doneAge == null) speaking.doneAge = speaking.age;
+    }, speaking.maxWait * 1000);
+    u.onstart = () => {
+      if (myToken !== ttsToken) return;
+      ttsStarted = true;
+      if (speaking) speaking.silentFor = 0;
+    };
+    u.onend = u.onerror = () => {
+      if (myToken !== ttsToken) return;
+      clearTtsTimers();
+      ttsBusy = false;
+      if (speaking && speaking.doneAge == null) speaking.doneAge = speaking.age;
+    };
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      ttsTimer = setTimeout(() => { if (myToken === ttsToken) speechSynthesis.speak(u); }, 80);
+    } else {
+      speechSynthesis.speak(u);
+    }
   }
 }
 function positionBubble() {
