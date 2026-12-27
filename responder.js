@@ -7,6 +7,7 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
 const SELLER = process.env.SELLER_NAME || 'Bang Joday';
 const OLLAMA_MODEL = (process.env.OLLAMA_MODEL || '').trim();
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
+const OLLAMA_TIMEOUT = Number(process.env.OLLAMA_TIMEOUT_MS || 20000);
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
 
 const menuText = MENU.map((m) => `- ${m.id}: ${m.name} khas ${m.origin} (${rupiah(m.price)})`).join('\n');
@@ -156,6 +157,15 @@ export function ruleReply(nickname, comment) {
   };
 }
 
+const shortMenu = MENU.map((m) => `${m.id}=${m.name}`).join(', ');
+const OLLAMA_SYSTEM = `Kamu "${SELLER}", pedagang warung Indonesia ramah & kocak di game TikTok Live.
+Balas SETIAP komentar maksimal 110 karakter pakai bahasa gaul Indonesia yang sopan, selalu sebut nama penonton.
+Menu valid (id=nama): ${shortMenu}.
+Aturan:
+- Jika memesan 1 atau lebih menu valid: isi "orders" array semua id menu valid (maks 4) & "order" id pertama.
+- Jika curhat/sapaan/tanya/komen >90 huruf tanpa pesan: balas hangat/lucu, "order":"", "orders":[].
+Keluarkan HANYA JSON objek format: {"items":[{"id":"...","reply":"...","order":"","orders":[]}]}`;
+
 async function askOllama(input) {
   const res = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: 'POST',
@@ -164,20 +174,40 @@ async function askOllama(input) {
       model: OLLAMA_MODEL,
       stream: false,
       format: 'json',
+      keep_alive: '30m',
+      options: { temperature: 0.7, num_predict: 240 },
       messages: [
-        {
-          role: 'system',
-          content: SYSTEM + '\nKeluarkan HANYA JSON objek persis format: {"items":[{"id":"...","reply":"...","order":"","orders":[]}]}',
-        },
+        { role: 'system', content: OLLAMA_SYSTEM },
         { role: 'user', content: input },
       ],
     }),
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(OLLAMA_TIMEOUT),
   });
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
   const data = await res.json();
   const parsed = JSON.parse(data?.message?.content || '{}');
   return Array.isArray(parsed) ? parsed : (parsed.items || []);
+}
+
+export async function warmupOllama() {
+  if (ai || !OLLAMA_MODEL) return;
+  try {
+    const res = await fetch(`${OLLAMA_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        stream: false,
+        keep_alive: '30m',
+        options: { num_predict: 1 },
+        messages: [{ role: 'user', content: 'hi' }],
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (res.ok) console.log(`[AI Ollama] Model ${OLLAMA_MODEL} siap di memori!`);
+  } catch (err) {
+    console.warn('[AI Ollama] pemanasan gagal:', err?.message || err);
+  }
 }
 
 const VALID_IDS = new Set(MENU.map((m) => m.id));
@@ -233,8 +263,8 @@ export async function replyBatch(batch) {
     const r = out.get(c.id);
     if (!r) {
       out.set(c.id, { ...ruleReply(c.nickname, c.comment), source: 'rule' });
-    } else if (r.orders.length > 0) {
-      // Jika AI mengonfirmasi ini pesanan namun terlewat sebagian item dari multi-pesanan, lengkapi.
+    } else if (r.orders.length > 0 || /^(pesan|pesen|beli|order|mau)\b/i.test(c.comment.trim())) {
+      // Jika AI mengonfirmasi pesanan atau komentar jelas memesan namun ada item terlewat, lengkapi.
       const localIds = detectMenus(c.comment, 4).map((m) => m.id);
       if (localIds.length > r.orders.length) {
         r.orders = [...new Set([...r.orders, ...localIds])].slice(0, 4);

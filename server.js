@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import { MENU } from './menu.js';
-import { replyBatch, aiEnabled, aiProvider, aiModel, sellerName } from './responder.js';
+import { replyBatch, aiEnabled, aiProvider, aiModel, sellerName, warmupOllama } from './responder.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -161,10 +161,19 @@ io.on('connection', (socket) => {
   socket.on('game:resetSales', () => io.emit('game:resetSales'));
 });
 
+server.on('error', (err) => {
+  if (err?.code === 'EADDRINUSE') {
+    console.error(`\n❌ Port ${PORT} sudah dipakai server lain! Tutup CMD lama atau jalankan: taskkill /F /IM node.exe\n`);
+    process.exit(1);
+  }
+  throw err;
+});
+
 server.listen(PORT, () => {
   console.log(`\n🍜 Warung Live berjalan di http://localhost:${PORT}`);
   console.log(`   Overlay game : http://localhost:${PORT}/`);
   console.log(`   Panel kontrol: http://localhost:${PORT}/control.html`);
   console.log(`   AI Penjawab  : ${aiEnabled() ? 'AKTIF - ' + aiProvider() + ' (' + aiModel + ')' : 'NONAKTIF (pakai kata kunci pintar)'}\n`);
+  warmupOllama();
   if (status.username) connectTikTok(status.username);
 });
