@@ -558,7 +558,8 @@ class Customer {
       mesh(new THREE.BoxGeometry(tw - 0.06, 0.02, td - 0.06), woodLight, 0, 0.025, 0, this.tray);
     }
     // label nama + gelembung pesanan
-    const vip = order.vip ? '👑 ' : '';
+    const rank = getRank(state.lb[order.user]?.points || 0);
+    const vip = order.vip ? '👑 ' : `${rank.icon} `;
     this.label = makeLabel(vip + (order.nickname.length > 12 ? order.nickname.slice(0, 11) + '…' : order.nickname), { height: 0.3, bg: order.vip ? 'rgba(180,120,0,.85)' : 'rgba(20,10,5,.72)' });
     this.label.position.set(0, this.slot.row ? 1.95 : 2.55, 0); g.add(this.label);
     const ava = makeAvatarSprite(order.avatar);
@@ -672,9 +673,28 @@ const vipUsers = new Map(); // user -> expire time (ms)
 let likeBoost = 0, giftBoost = 0; // detik tersisa
 let lastActivity = performance.now();
 
+const RANKS = [
+  { min: 0, name: 'Warga Baru', icon: '🌱' },
+  { min: 50, name: 'Langganan', icon: '⭐' },
+  { min: 200, name: 'Juragan', icon: '💼' },
+  { min: 600, name: 'Bos Besar', icon: '👑' },
+];
+const getRank = (pts = 0) => {
+  let r = RANKS[0];
+  for (const x of RANKS) if (pts >= x.min) r = x;
+  return r;
+};
+
 function addPoints(user, nickname, pts, avatar = '') {
   const e = (state.lb[user] ||= { nickname, points: 0, avatar: '' });
+  const prevRank = getRank(e.points);
   e.nickname = nickname || e.nickname; if (avatar) e.avatar = avatar; e.points += pts;
+  const newRank = getRank(e.points);
+  if (newRank.min > prevRank.min) {
+    toast(`🎖️ ${e.nickname} naik pangkat: ${newRank.icon} ${newRank.name}!`, 'follow');
+    chatMsg(`<b>🎖️ ${esc(e.nickname)}</b> naik pangkat jadi <b>${newRank.icon} ${newRank.name}</b>!`, 'event');
+    if (speechQueue.length < 2) say(`Selamat kak ${e.nickname} naik pangkat jadi ${newRank.name}!`);
+  }
   renderLeaderboard(); save();
 }
 
@@ -749,8 +769,6 @@ function serveDish(o, dishIdx, isFinal) {
   if (Math.floor(state.omzet / 500000) > prevTier) triggerFever(`Omzet tembus ${rp(Math.floor(state.omzet / 500000) * 500000)}!`);
   addPoints(o.user, o.nickname, 10, o.avatar);
   $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
-onAudioState((st) => $('sound-btn').classList.toggle('hidden', st !== 'locked'));
-$('sound-btn').onclick = async () => { await unlockAudio(); sfx.order(); };
 }
 const flying = [];
 function updateFlying(dt) {
@@ -774,7 +792,7 @@ function updateFlying(dt) {
 // ============================== HUD ==============================
 function renderLeaderboard() {
   const top = Object.values(state.lb).sort((a, b) => b.points - a.points).slice(0, 5);
-  $('lb-list').innerHTML = top.length ? top.map((e) => `<li>${e.avatar ? `<img class="ava" src="${esc(e.avatar)}" onerror="this.style.display='none'">` : ''}<span class="n">${esc(e.nickname)}</span><span class="p">${Math.floor(e.points)}</span></li>`).join('') : '<li><span class="n" style="opacity:.6">Belum ada</span></li>';
+  $('lb-list').innerHTML = top.length ? top.map((e) => `<li>${e.avatar ? `<img class="ava" src="${esc(e.avatar)}" onerror="this.style.display='none'">` : ''}<span class="n">${getRank(e.points).icon} ${esc(e.nickname)}</span><span class="p">${Math.floor(e.points)}</span></li>`).join('') : '<li><span class="n" style="opacity:.6">Belum ada</span></li>';
 }
 function renderVipChairs() {
   const top = Object.values(state.gifters || {}).sort((a, b) => b.diamonds - a.diamonds).slice(0, 3);
@@ -811,7 +829,14 @@ function renderOrders() {
 }
 function renderBoost() {
   const b = $('boost'), s = speed();
-  b.classList.toggle('on', s > 1);
+  const vActive = vlogger && (vlogger.state === 'walkin' || vlogger.state === 'filming');
+  b.classList.toggle('vlogger', !!vActive);
+  b.classList.toggle('on', s > 1 && !vActive);
+  if (vActive) {
+    $('boost-fill').style.width = `${Math.min(100, (vlogger.pts / vlogger.goal) * 100)}%`;
+    $('boost-text').textContent = `📸 FOOD VLOGGER! Tap Like/Share (${vlogger.pts}/${vlogger.goal}) • ${Math.ceil(vlogger.left)}d`;
+    return;
+  }
   const pct = s === 5 ? (feverBoost / 15) * 100 : s > 1 ? ((giftBoost > 0 ? giftBoost : likeBoost) / 20) * 100 : ((state.goalLikes || 0) / LIKE_GOAL) * 100;
   $('boost-fill').style.width = `${Math.min(100, pct)}%`;
   $('boost-text').textContent = s === 5 ? `🎆 PESTA KEMBANG API x5 — ${Math.ceil(feverBoost)} detik` : s === 3 ? `🔥 TURBO GIFT x3 — ${Math.ceil(giftBoost)} detik` : s === 2 ? `❤️ Kecepatan x2 dari like — ${Math.ceil(likeBoost)} detik` : `🎯 Target Kembang Api: ${state.goalLikes || 0}/${LIKE_GOAL} ❤️`;
@@ -898,7 +923,7 @@ function setConn(s) {
   const el = $('conn'); el.classList.remove('hidden');
   el.textContent = s.state === 'connected' ? `🟢 LIVE @${s.username} • AI ${s.ai ? 'ON' : 'OFF'}` : `⚪ ${s.message} • AI ${s.ai ? 'ON' : 'OFF'}`;
 }
-socket.on('chat', (d) => { lastActivity = performance.now(); chatMsg(`<b>${esc(d.nickname)}</b>: ${esc(d.comment)}`); });
+socket.on('chat', (d) => { lastActivity = performance.now(); const pts = state.lb[d.user]?.points || 0; const rk = pts >= 50 ? getRank(pts).icon + ' ' : ''; chatMsg(`${rk}<b>${esc(d.nickname)}</b>: ${esc(d.comment)}`); });
 socket.on('reply', (d) => {
   const ids = (d.orders && d.orders.length) ? d.orders : (d.order ? [d.order] : []);
   const isSpicy = ids.some((id) => id === 'seblak' || id === 'taliwang') || SPICY_RE.test(d.comment || '');
@@ -912,6 +937,7 @@ socket.on('like', (d) => {
   const n = Math.max(1, d.count || 1);
   sfx.like();
   likeBoost = Math.min(30, likeBoost + n * 0.35);
+  progressVlogger(n);
   state.goalLikes = (state.goalLikes || 0) + n;
   if (state.goalLikes >= LIKE_GOAL) { state.goalLikes %= LIKE_GOAL; triggerFever('Target 500 Like tercapai!'); }
   save();
@@ -940,6 +966,7 @@ socket.on('gift', (d) => {
     if (hasOrder) vipEatPending.add(user);
     else startFullEatCutscene(name, pick(MENU), d.avatar);
   }
+  progressVlogger(Math.max(15, diamonds * 10));
   addPoints(user, name, 20 + diamonds * 5, d.avatar);
   showGiftBanner(name, d.giftName, count, diamonds);
   toast(`🎁 ${name} kirim ${d.giftName}${count > 1 ? ' x' + count : ''}! TURBO 🔥`);
@@ -950,8 +977,28 @@ socket.on('gift', (d) => {
   confetti(Math.min(150, 35 + diamonds * 3));
   cheer = big ? 3.5 : 2.2;
 });
-socket.on('follow', (d) => { sfx.follow(); const n = d.nickname || d.uniqueId; toast(`➕ ${n} follow! Makasih kak!`, 'follow'); chatMsg(`<b>${esc(n)}</b> mengikuti warung ❤️`, 'event'); addPoints(d.uniqueId || n, n, 5, d.avatar); });
-socket.on('share', (d) => { const n = d.nickname || d.uniqueId; chatMsg(`<b>${esc(n)}</b> membagikan live 🔁`, 'event'); addPoints(d.uniqueId || n, n, 5, d.avatar); });
+socket.on('follow', (d) => {
+  sfx.follow();
+  const n = d.nickname || d.uniqueId, u = d.uniqueId || n;
+  likeBoost = Math.min(30, likeBoost + 5);
+  progressVlogger(5);
+  toast(`➕ ${n} follow! Makasih kak!`, 'follow');
+  chatMsg(`<b>➕ ${esc(n)}</b> mengikuti warung ❤️`, 'event');
+  addPoints(u, n, 10, d.avatar);
+  if (speechQueue.length < 2) say(`Makasih udah follow kak ${n}! Selamat bergabung di Warung Bang Joday ❤️`);
+});
+socket.on('share', (d) => {
+  sfx.follow();
+  const n = d.nickname || d.uniqueId, u = d.uniqueId || n;
+  likeBoost = Math.min(30, likeBoost + 12);
+  vipUsers.set(u, Math.max(vipUsers.get(u) || 0, Date.now() + 2 * 60_000));
+  progressVlogger(15);
+  toast(`🔁 ${n} BAGIKAN LIVE! Masak x2 + VIP 👑`, 'follow');
+  chatMsg(`<b>🔁 ${esc(n)}</b> membagikan live! Dapat Masak x2 & VIP 2 menit 🔥`, 'event');
+  addPoints(u, n, 25, d.avatar);
+  say(`Makasih banyak kak ${n} udah bagikan live! Pesananmu jadi prioritas VIP dan kompor ngebut x2!`, n, 'membagikan live', speechQueue.length < 2);
+});
+socket.on('vlogger:start', () => startVlogger());
 let lastWelcome = 0;
 socket.on('member', (d) => {
   const n = d?.nickname || d?.uniqueId; if (!n) return;
@@ -977,10 +1024,91 @@ if (DEMO) {
   const lines = ['pesan nasi goreng, sate, dan es teh', 'mau bakso malang sama es cendol', 'pesan pempek, seblak pedes, dan martabak', 'pesan bakso 1 bang', 'nasi goreng pedes ya', 'halo bang joday', 'mie ayam satu', 'harga sate berapa?', 'es teh manis dong', 'laper bgt pengen yang berkuah'];
   setInterval(() => {
     const r = Math.random(); const user = pick(names);
-    if (r < 0.75) socket.emit('sim:chat', { user, comment: pick(lines) });
-    else if (r < 0.95) socket.emit('sim:like', { user, count: 15 });
+    if (r < 0.68) socket.emit('sim:chat', { user, comment: pick(lines) });
+    else if (r < 0.88) socket.emit('sim:like', { user, count: 15 });
+    else if (r < 0.95) socket.emit('sim:share', { user });
     else socket.emit('sim:gift', { user, giftName: pick(['Rose', 'Donut', 'Perfume']), diamonds: pick([1, 30, 20]) });
   }, 2200);
+}
+
+// ============================== EVENT FOOD VLOGGER 3D ==============================
+const vloggerGroup = new THREE.Group(); vloggerGroup.visible = false; vloggerGroup.scale.setScalar(0.76); scene.add(vloggerGroup);
+const vgBody = new THREE.Group(); vloggerGroup.add(vgBody);
+mesh(new THREE.CapsuleGeometry(0.3, 0.55, 4, 12), mat(0xff006e), 0, 0.75, 0, vgBody);
+mesh(new THREE.SphereGeometry(0.3, 18, 12), mat(0xf1c27d), 0, 1.45, 0, vgBody);
+mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.14, 16), mat(0xffbe0b), 0, 1.67, -0.02, vgBody); // topi
+mesh(new THREE.BoxGeometry(0.36, 0.04, 0.2), mat(0xffbe0b), 0, 1.62, -0.22, vgBody); // lidah topi kebalik
+mesh(new THREE.BoxGeometry(0.38, 0.1, 0.08), mat(0x111111), 0, 1.48, 0.27, vgBody); // kacamata hitam
+for (const x of [-0.12, 0.12]) mesh(new THREE.CapsuleGeometry(0.08, 0.3, 4, 8), mat(0x1d1e2c), x, 0.2, 0, vgBody);
+const vgArmL = new THREE.Group(); vgArmL.position.set(-0.36, 1.04, 0.04); vgBody.add(vgArmL);
+mesh(new THREE.CapsuleGeometry(0.075, 0.36, 4, 8), mat(0xff006e), 0, -0.2, 0, vgArmL);
+const vgArmR = new THREE.Group(); vgArmR.position.set(0.36, 1.04, 0.04); vgArmR.rotation.set(-1.35, 0, -0.15); vgBody.add(vgArmR);
+mesh(new THREE.CapsuleGeometry(0.075, 0.36, 4, 8), mat(0xff006e), 0, -0.2, 0, vgArmR);
+mesh(new THREE.BoxGeometry(0.14, 0.22, 0.03), mat(0x222222), 0, -0.45, 0.05, vgArmR); // HP
+mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, -0.45, 0.08, vgArmR); // ring light
+const vgLabel = makeLabel('📸 FOOD VLOGGER', { height: 0.32, bg: 'rgba(200, 15, 95, .92)' });
+vgLabel.position.set(0, 2.15, 0); vloggerGroup.add(vgLabel);
+
+let vlogger = null; // { state: 'walkin'|'filming'|'success'|'leaving', pts, goal, left, wait, t, flash }
+let nextVloggerIn = DEMO ? 14 : 60;
+function startVlogger() {
+  if (vlogger || eatCutscene) return;
+  vlogger = { state: 'walkin', pts: 0, goal: 60, left: 30, wait: 0, t: 0, flash: 0 };
+  vloggerGroup.position.set(7.5, 0, 2.95);
+  vloggerGroup.rotation.y = -Math.PI / 2;
+  vloggerGroup.visible = true;
+  toast('📸 FOOD VLOGGER DATANG! Tap Like & Share!');
+  chatMsg('<b>📸 FOOD VLOGGER!</b> Bantu tap Like (+1) & Share (+15) dalam 30 detik biar dapat ⭐⭐⭐⭐⭐!', 'event');
+  say('Waduh ada Food Vlogger mampir! Ayo kak tap-tap layar sama bagikan live biar dapat Bintang Lima!', '', '', true);
+  renderBoost();
+}
+function progressVlogger(amt) {
+  if (!vlogger || (vlogger.state !== 'walkin' && vlogger.state !== 'filming')) return;
+  vlogger.pts = Math.min(vlogger.goal, vlogger.pts + amt);
+  if (vlogger.pts >= vlogger.goal) {
+    vlogger.state = 'success';
+    vlogger.wait = 2.6;
+    floatText('⭐⭐⭐⭐⭐ VIRAL!', vloggerGroup.position.clone().add(new THREE.Vector3(0, 1.9, 0)), '#ffd166');
+    triggerFever('Review Food Vlogger ⭐⭐⭐⭐⭐!');
+  }
+  renderBoost();
+}
+function updateVlogger(dt) {
+  if (!vlogger) {
+    if (!eatCutscene && (nextVloggerIn -= dt) <= 0) { nextVloggerIn = 95; startVlogger(); }
+    return;
+  }
+  vlogger.t += dt;
+  const g = vloggerGroup;
+  if (vlogger.state === 'walkin') {
+    const dx = 0 - g.position.x;
+    if (Math.abs(dx) > 0.08) {
+      g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), 3.2 * dt);
+      vgBody.position.y = Math.abs(Math.sin(vlogger.t * 11)) * 0.1;
+    } else {
+      vlogger.state = 'filming';
+    }
+  } else if (vlogger.state === 'filming') {
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, 0.25 + Math.sin(vlogger.t * 1.4) * 0.15, 0.08);
+    vgBody.position.y = Math.sin(vlogger.t * 3) * 0.03;
+    if ((vlogger.flash -= dt) <= 0) {
+      vlogger.flash = 1.1;
+      spawnSprite(TEX.spark, g.position.clone().add(new THREE.Vector3(0.25, 1.25, 0.35)), new THREE.Vector3(0, 0.4, 0), { life: 0.35, size: 0.45 });
+    }
+    if ((vlogger.left -= dt) <= 0) {
+      vlogger.state = 'leaving';
+      floatText('👍 Lumayan nih, ayo ramein lagi!', g.position.clone().add(new THREE.Vector3(0, 1.9, 0)), '#9ad0ff');
+      chatMsg('<b>📸 Food Vlogger:</b> Lumayan! Ayo lebih kompak tap Like & Share pas vlogger datang!', 'event');
+    }
+  } else if (vlogger.state === 'success') {
+    vgBody.position.y = Math.abs(Math.sin(vlogger.t * 10)) * 0.25;
+    if ((vlogger.wait -= dt) <= 0) vlogger.state = 'leaving';
+  } else if (vlogger.state === 'leaving') {
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, -Math.PI / 2, 0.15);
+    g.position.x -= 3.4 * dt;
+    vgBody.position.y = Math.abs(Math.sin(vlogger.t * 11)) * 0.1;
+    if (g.position.x < -8.5) { vloggerGroup.visible = false; vlogger = null; nextVloggerIn = 95; }
+  }
 }
 
 // ============================== LOOP ANIMASI ==============================
@@ -1006,6 +1134,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   updateGame(dt); updateFlying(dt); updateSpeech(dt);
   for (const c of customers) c.update(dt);
+  updateVlogger(dt);
   vipChairs.forEach((ch, i) => { ch.occupant.position.y = Math.sin(t * 2.5 + i) * 0.025; });
   if (eatCutscene) {
     eatCutscene.left -= dt; eatCutscene.age += dt;

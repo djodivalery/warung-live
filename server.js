@@ -155,6 +155,8 @@ io.on('connection', (socket) => {
   socket.on('sim:like', (d) => io.emit('like', { uniqueId: d.user, nickname: d.user, count: d.count || 15 }));
   socket.on('sim:gift', (d) => io.emit('gift', { uniqueId: d.user, nickname: d.user, giftName: d.giftName || 'Rose', count: 1, diamonds: d.diamonds || 1 }));
   socket.on('sim:follow', (d) => io.emit('follow', { uniqueId: d.user, nickname: d.user }));
+  socket.on('sim:share', (d) => io.emit('share', { uniqueId: d.user, nickname: d.user }));
+  socket.on('sim:vlogger', () => io.emit('vlogger:start'));
   socket.on('game:reset', () => io.emit('game:reset'));
   socket.on('game:resetSales', () => io.emit('game:resetSales'));
 });

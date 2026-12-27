@@ -29,6 +29,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1a0f2e; f
 .boost-bar { height: calc(var(--u) * .9); background: rgba(0,0,0,.45); border-radius: 999px; overflow: hidden; border: 2px solid rgba(255,255,255,.35); }
 #boost-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd166, #ff7b00, #ff006e); transition: width .25s; }
 #boost.on .boost-label { color: var(--yellow); animation: pulse .6s infinite alternate; }
+#boost.vlogger .boost-label { color: #ffbe0b; }
+#boost.vlogger #boost-fill { background: linear-gradient(90deg, #06d6a0, #ffd166, #ff006e); }
 @keyframes pulse { to { transform: scale(1.08); } }
 
 .panel { position: absolute; background: var(--panel); border: 2px solid rgba(255, 209, 102, .5); border-radius: calc(var(--u) * 1);
