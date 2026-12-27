@@ -39,8 +39,8 @@
   <section>
     <h2>2. Simulasi (uji coba tanpa live)</h2>
     <div class="row">
-      <input id="simuser" type="text" value="penonton_tes" style="max-width:160px" />
-      <input id="simtext" type="text" placeholder='Contoh: "bang pesan bakso 1"' />
+      <input id="simuser" type="text" value="penonton_tes" style="max-width:160px" title="Nama penonton" />
+      <input id="simtext" type="text" placeholder='Ketik komentar di sini... contoh: "pesan bakso 1"' />
       <button id="sendchat">Kirim komentar</button>
     </div>
     <div class="row">
@@ -52,25 +52,36 @@
       <button class="alt" id="resetSales">💰 Reset uang & porsi</button>
       <button class="alt" id="reset">🔄 Reset semua</button>
     </div>
-    <p class="muted">Overlay untuk TikTok Live Studio / OBS: <code id="overlayUrl"></code> (ukuran 1080×1920). Tambah <code>?tts=1</code> agar penjual bersuara.</p>
+    <p class="muted">Overlay untuk TikTok Live Studio / OBS: <code id="overlayUrl"></code> (ukuran 1080×1920). Tambah <code>?tts=0</code> jika ingin tanpa suara bicara.</p>
   </section>
 
   <section>
-    <h2>Log komentar & balasan</h2>
-    <div id="log"></div>
+    <h2>Log komentar & balasan <span class="muted">(tampilan riwayat saja)</span></h2>
+    <div id="log"><div id="log-empty" class="muted">Belum ada komentar. Ketik komentar tes di kolom "2. Simulasi" di atas lalu klik Kirim komentar.</div></div>
   </section>
 </main>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-  const s = io(), $ = (id) => document.getElementById(id);
-  $('overlayUrl').textContent = location.origin + '/';
-  const log = (html) => { const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d); while ($('log').children.length > 200) $('log').lastChild.remove(); };
+  const $ = (id) => document.getElementById(id);
+  $('overlayUrl').textContent = location.protocol.startsWith('http') ? location.origin + '/' : 'http://localhost:3000/';
+  if (typeof io === 'undefined') {
+    $('status').innerHTML = '🔴 <b>Server tidak terhubung!</b> Jalankan <code>npm start</code> lalu buka lewat <code>http://localhost:3000/control.html</code> (jangan dibuka langsung dari File Explorer).';
+    throw new Error('Socket.IO not loaded');
+  }
+  const s = io();
+  const log = (html) => {
+    $('log-empty')?.remove();
+    const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d);
+    while ($('log').children.length > 200) $('log').lastChild.remove();
+  };
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const showStatus = (st) => {
     const icon = { connected: '🟢', connecting: '🟡', error: '🔴', ended: '⚫' }[st.state] || '⚪';
-    $('status').innerHTML = `${icon} ${esc(st.message)} — AI: <b>${st.ai ? 'Gemini (' + st.model + ')' : 'nonaktif, pakai kata kunci'}</b> — Penjual: ${esc(st.seller)}`;
+    const aiLabel = st.ai ? `${esc(st.provider || 'AI')} (${esc(st.model)})` : 'nonaktif, pakai kata kunci pintar';
+    $('status').innerHTML = `${icon} ${esc(st.message)} — AI: <b>${aiLabel}</b> — Penjual: ${esc(st.seller)}`;
     if (st.username && !$('username').value) $('username').value = st.username;
   };
+  s.on('connect_error', () => { $('status').innerHTML = '🔴 <b>Koneksi ke server terputus.</b> Pastikan <code>npm start</code> masih berjalan.'; });
   s.on('init', (d) => showStatus(d.status));
   s.on('status', showStatus);
   s.on('chat', (d) => log(`💬 <b>${esc(d.nickname)}</b>: ${esc(d.comment)}`));

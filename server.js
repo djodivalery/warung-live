@@ -66,7 +66,7 @@ setInterval(pump, 250);
 let conn = null;
 let status = { state: 'idle', username: process.env.TIKTOK_USERNAME || '', message: 'Belum terhubung' };
 const setStatus = (s) => { status = { ...status, ...s }; io.emit('status', publicStatus()); console.log('[TikTok]', status.state, status.message); };
-const publicStatus = () => ({ ...status, ai: aiEnabled(), model: aiModel, seller: sellerName });
+const publicStatus = () => ({ ...status, ai: aiEnabled(), provider: aiProvider(), model: aiModel, seller: sellerName });
 
 const userOf = (d) => ({
   uniqueId: d?.user?.uniqueId || d?.user?.displayId || d?.user?.id || d?.uniqueId || d?.user?.nickname,
