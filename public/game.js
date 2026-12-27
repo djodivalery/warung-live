@@ -985,7 +985,7 @@ socket.on('follow', (d) => {
   toast(`➕ ${n} follow! Makasih kak!`, 'follow');
   chatMsg(`<b>➕ ${esc(n)}</b> mengikuti warung ❤️`, 'event');
   addPoints(u, n, 10, d.avatar);
-  if (speechQueue.length < 2) say(`Makasih udah follow kak ${n}! Selamat bergabung di Warung Bang Joday ❤️`);
+  if (speechQueue.length < 2) say(`Makasih udah follow kak ${n}! Selamat datang di warung ya ❤️`);
 });
 socket.on('share', (d) => {
   sfx.follow();
@@ -1006,7 +1006,7 @@ socket.on('member', (d) => {
   if (now - lastWelcome < 15000) return;
   lastWelcome = now;
   chatMsg(`<b>👋 ${esc(n)}</b> mampir ke warung`, 'event');
-  if (!speaking && speechQueue.length === 0) say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung Bang Joday 😁`);
+  if (!speaking && speechQueue.length === 0) say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung ya 😁`);
 });
 socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
 socket.on('game:resetSales', () => { state.omzet = 0; state.served = 0; save(); $('served').textContent = '0'; $('omzet').textContent = rp(0); toast('💰 Uang & porsi di-reset ke 0!', 'follow'); });
@@ -1015,7 +1015,7 @@ socket.on('game:reset', () => { state.lb = {}; state.gifters = {}; state.omzet =
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
 // promosi otomatis kalau chat sepi
-const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompor Bang Joday makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Dari Mie Aceh, Pempek, Gudeg, Betutu, Coto Makassar, sampai Papeda ada! Ketik aja nama makanan atau daerahnya!'];
+const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompornya makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Dari Mie Aceh, Pempek, Gudeg, Betutu, Coto Makassar, sampai Papeda ada! Ketik aja nama makanan atau daerahnya!'];
 setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking && speechQueue.length === 0) { say(pick(PROMO)); lastActivity = performance.now() - 5000; } }, 3000);
 
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)

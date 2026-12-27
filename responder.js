@@ -56,22 +56,22 @@ export function ruleReply(nickname, comment) {
     if (items.length > 1) {
       const names = items.map((m) => `${m.name} ${m.emoji}`).join(', ');
       return {
-        reply: `Waduh panjang amat kak ${nickname}, tapi ${SELLER} tangkep semua pesanannya! ${names} langsung dibikin!`,
+        reply: `Waduh panjang amat kak ${nickname}, tapi abang tangkep semua pesanannya! ${names} langsung dibikin!`,
         order: ids[0],
         orders: ids,
       };
     }
     if (item) {
       return {
-        reply: `Waduh panjang amat ketikannya kak ${nickname}, tapi ${SELLER} tangkep pesanannya! ${item.name} ${item.emoji} langsung dibikin!`,
+        reply: `Waduh panjang amat ketikannya kak ${nickname}, tapi abang tangkep pesanannya! ${item.name} ${item.emoji} langsung dibikin!`,
         order: item.id,
         orders: ids,
       };
     }
     return {
       reply: pick([
-        `Waduh kak ${nickname}, panjang bener ketikannya kayak novel! Singkat aja ya biar ${SELLER} keburu bacanya sambil masak 😂`,
-        `Busett panjang amat kak ${nickname}! ${SELLER} bacanya sambil ngaduk wajan nih, singkat aja ya kak 🙏😄`,
+        `Waduh kak ${nickname}, panjang bener ketikannya kayak novel! Singkat aja ya biar keburu kebaca sambil masak 😂`,
+        `Busett panjang amat kak ${nickname}! Abang bacanya sambil ngaduk wajan nih, singkat aja ya kak 🙏😄`,
       ]),
       order: null,
       orders: [],
@@ -101,19 +101,19 @@ export function ruleReply(nickname, comment) {
     };
   }
   if (/\b(pantun|gombal|rayu)\b/.test(t))
-    return { reply: pick([`Beli bakso di kota Solo, hati ${SELLER} cuma buat kak ${nickname} lho! Eaaak 😂❤️`, `Makan sate sambil ngopi, kak ${nickname} manis banget hari ini! Pesan yuk 😆`]), order: null, orders: [] };
+    return { reply: pick([`Beli bakso di kota Solo, hati abang cuma buat kak ${nickname} lho! Eaaak 😂❤️`, `Makan sate sambil ngopi, kak ${nickname} manis banget hari ini! Pesan yuk 😆`]), order: null, orders: [] };
   if (/\b(rekomen|rekomendasi|paling enak|best seller|favorit|terserah|bingung mau)\b/.test(t)) {
     const r = pick(MENU);
-    return { reply: `Kalau ${SELLER} sih paling rekomen ${r.name} khas ${r.origin} ${r.emoji} kak ${nickname}! Tinggal ketik "${r.name.toLowerCase()}"!`, order: null, orders: [] };
+    return { reply: `Kalau menurut abang sih paling rekomen ${r.name} khas ${r.origin} ${r.emoji} kak ${nickname}! Tinggal ketik "${r.name.toLowerCase()}"!`, order: null, orders: [] };
   }
   if (/\b(dimana|di mana|alamat|lokasi|warungnya|buka jam|tutup jam)\b/.test(t))
-    return { reply: `Warung ${SELLER} buka 24 jam di TikTok Live kak ${nickname}! Lokasinya pas di hati penonton 😆`, order: null, orders: [] };
+    return { reply: `Warung ini buka 24 jam di TikTok Live kak ${nickname}! Lokasinya pas di hati penonton 😆`, order: null, orders: [] };
   if (/\b(nama|siapa kamu|umur|nikah|pacar|istri|jomblo gak|asal mana)\b/.test(t))
     return { reply: `Kenalin kak ${nickname}, saya ${SELLER} si juragan warung Nusantara! Masih setia nunggu orderanmu nih 😁`, order: null, orders: [] };
   if (/\b(apa kabar|kabar|gimana kabarnya|sehat|lagi apa|ngapain)\b/.test(t))
     return { reply: `Alhamdulillah sehat kak ${nickname}! Ini lagi semangat masak buat penonton. Kakak gimana kabarnya? 😁`, order: null, orders: [] };
   if (/\b(ujian|ulangan|skripsi|sidang|interview|tes|doain|doa|semangatin|lulus)\b/.test(t))
-    return { reply: `Semangat kak ${nickname}! ${SELLER} doain lancar, dimudahkan, dan hasilnya memuaskan ya! Aamiin 🙏💪`, order: null, orders: [] };
+    return { reply: `Semangat kak ${nickname}! Abang doain lancar, dimudahkan, dan hasilnya memuaskan ya! Aamiin 🙏💪`, order: null, orders: [] };
   if (/\b(makasih|terima kasih|thanks|thank you|tq|tengkyu)\b/.test(t))
     return { reply: `Sama-sama kak ${nickname}! Senang banget bisa nemenin hari kakak di warung 🙏❤️`, order: null, orders: [] };
   if (/\b(pamit|duluan|off dulu|tidur dulu|bye|dadah)\b/.test(t))
@@ -121,34 +121,34 @@ export function ruleReply(nickname, comment) {
   if (/\b(halal|gratis|bayar|ongkir|gofood|grabfood|shopee)\b/.test(t))
     return { reply: `Tenang kak ${nickname}, di warung game ini semua gratis dan halal 100%! Tinggal ketik nama makanannya aja 😄`, order: null, orders: [] };
   if (/\b(salam dari|hadir dari|dari kota|absen)\b/.test(t))
-    return { reply: `Salam balik kak ${nickname}! Makasih udah mampir ke Warung ${SELLER}, mau pesan makanan khas mana nih? 😄`, order: null, orders: [] };
+    return { reply: `Salam balik kak ${nickname}! Makasih udah mampir ke warung, mau pesan makanan khas mana nih? 😄`, order: null, orders: [] };
   if (/\b(hujan|ujan|dingin|panas|gerah)\b/.test(t))
     return { reply: `Iya nih kak ${nickname}! Cuaca gini emang paling pas ditemenin Bakso, Soto, atau Es Teh di warung 🔥`, order: null, orders: [] };
   if (/\b(enak|mantap|keren|lucu|gokil|seru|rame|bagus|hebat)\b/.test(t))
     return { reply: `Wih makasih kak ${nickname}! Jangan lupa tap-tap layarnya biar warung makin rame ❤️`, order: null, orders: [] };
   if (/\b(putus|patah hati|galau|sedih|nangis|ditinggal|kangen|rindu|jomblo|kesepian|sakit hati|mantan)\b/.test(t))
-    return { reply: pick([`Waduh sini duduk dulu kak ${nickname}, ${SELLER} dengerin! Sakit hati itu sementara, perut kenyang itu utama ❤️`, `Sabar ya kak ${nickname}, jodoh mah gak kemana. Sambil move on, jajan di warung yuk! 🤗`]), order: null, orders: [] };
+    return { reply: pick([`Waduh sini duduk dulu kak ${nickname}, abang dengerin! Sakit hati itu sementara, perut kenyang itu utama ❤️`, `Sabar ya kak ${nickname}, jodoh mah gak kemana. Sambil move on, jajan di warung yuk! 🤗`]), order: null, orders: [] };
   if (/\b(capek|lelah|pegel|penat|kerja|tugas|kuliah|lembur|pusing|stres|stress)\b/.test(t))
     return { reply: pick([`Sini istirahat dulu kak ${nickname}, tarik napas! Yang penting udah berusaha, makan enak dulu biar semangat 💪`, `Semangat kak ${nickname}! Kerja boleh keras, tapi jangan lupa makan biar gak tumbang 🍛`]), order: null, orders: [] };
-  if (/\b(bokek|ga ada duit|gak ada duit|gk ada duit|miskin|tanggal tua|kere|kosong dompet)\b/.test(t))
-    return { reply: `Santai kak ${nickname}, di warung ${SELLER} ini gratis kok pesannya, ini kan game 😄 Semoga rezekinya lancar terus ya! 🙏`, order: null, orders: [] };
+  if (/\b(bokek|ga ada duit|gak ada duit|gk ada duit|miskin|tanggal tua|kere|kosong dompet|punya uang|gak punya uang)\b/.test(t))
+    return { reply: `Santai kak ${nickname}, di warung game ini semua makanan gratis kok pesannya 😄 Semoga rezekinya lancar terus ya! 🙏`, order: null, orders: [] };
   if (/\b(gabut|bosan|bosen|insomnia|begadang|gak bisa tidur|ga bisa tidur|gk bisa tidur|ngantuk)\b/.test(t))
-    return { reply: `Nemenin ${SELLER} jaga warung aja kak ${nickname}! Daripada overthinking, mending pesan Es Teh atau Mie Ayam 😁`, order: null, orders: [] };
+    return { reply: `Nemenin abang jaga warung aja kak ${nickname}! Daripada overthinking, mending pesan Es Teh atau Mie Ayam 😁`, order: null, orders: [] };
   if (/\b(curhat|cerita|masalah|bingung|takut|kecewa|marah|kesel|kesal|overthinking|berat|hancur)\b/.test(t))
-    return { reply: pick([`Cerita aja kak ${nickname}, ${SELLER} siap dengerin sambil ngaduk wajan! Pelan-pelan, semua pasti ada jalannya 🙏`, `Sini kak ${nickname}, jangan dipendem sendiri. Semangat terus ya, badai pasti berlalu! 🔥`]), order: null, orders: [] };
+    return { reply: pick([`Cerita aja kak ${nickname}, abang siap dengerin sambil ngaduk wajan! Pelan-pelan, semua pasti ada jalannya 🙏`, `Sini kak ${nickname}, jangan dipendem sendiri. Semangat terus ya, badai pasti berlalu! 🔥`]), order: null, orders: [] };
   if (/\b(menu|jual apa|ada apa)\b/.test(t))
     return { reply: `Kak ${nickname}, ada 24 menu Nusantara! Contohnya Mie Aceh, Pempek, Gudeg, Rawon, Ayam Betutu, Coto Makassar, Papeda! Ketik aja nama makanan/daerahnya 😄`, order: null, orders: [] };
   if (/\b(harga|berapa|brp)\b/.test(t))
     return { reply: `Murah meriah kak ${nickname}! Mulai ${rupiah(5000)} aja. Ketik nama menunya buat pesan 😄`, order: null, orders: [] };
   if (/\b(halo|hai|hi|hallo|assalamualaikum|permisi|pagi|siang|sore|malam|p)\b/.test(t))
-    return { reply: pick([`Halo kak ${nickname}! Mau makan apa atau mau curhat hari ini? 😁`, `Halo kak ${nickname}, monggo mampir ke warung ${SELLER}!`]), order: null, orders: [] };
+    return { reply: pick([`Halo kak ${nickname}! Mau makan apa atau mau curhat hari ini? 😁`, `Halo kak ${nickname}, monggo mampir ke warung!`]), order: null, orders: [] };
   if (/\b(lapar|laper|makan)\b/.test(t)) {
     const r = pick(MENU);
     return { reply: `Lapar ya kak ${nickname}? Coba ${r.name} ${r.emoji} deh, juara! Ketik "${r.keywords[0]}"`, order: null, orders: [] };
   }
   return {
     reply: pick([
-      `Makasih udah mampir kak ${nickname}! Boleh pesan makanan atau curhat aja ke ${SELLER} 🙏`,
+      `Makasih udah mampir kak ${nickname}! Boleh pesan makanan atau curhat aja di warung 🙏`,
       `Siap kak ${nickname}! Jangan lupa tap-tap layar biar masaknya makin cepat 🔥`,
       `Hehe iya kak ${nickname}, sambil ngobrol pesan ${pick(MENU).name} yuk!`,
     ]),
@@ -157,13 +157,17 @@ export function ruleReply(nickname, comment) {
   };
 }
 
-const OLLAMA_FAST_SYS = `Kamu "${SELLER}", pedagang warung Nusantara yang ramah, santai, & lucu di TikTok Live.
-Balas komentar penonton HANYA 1 kalimat singkat (maks 18 kata) pakai bahasa Indonesia gaul sopan, sebut nama penonton. Jangan pakai tanda kutip atau JSON.`;
+const sellerEsc = SELLER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const OLLAMA_FAST_SYS = `Kamu adalah pedagang warung makan Nusantara di game TikTok Live (semua makanan di sini gratis untuk seru-seruan).
+Aturan membalas:
+- Sebut dirimu "abang", JANGAN pernah menyebut atau menulis nama "${SELLER}" dan jangan pakai awalan seperti "Nama:".
+- Panggil penonton "kak <nama>", jawab santai, ramah, lucu, 1 kalimat singkat (maks 18 kata) bahasa Indonesia.
+- Jika ada pesanan makanan, iyakan pesanannya sedang dimasak. Jika curhat/bokek, hibur dengan hangat & ingatkan di sini gratis.`;
 
 async function askOllamaOne(nickname, comment, detectedNames) {
   const userMsg = detectedNames.length
-    ? `Penonton "${nickname}" memesan: ${detectedNames.join(', ')}. Komentarnya: "${comment.slice(0, 120)}"`
-    : `Penonton "${nickname}" berkomentar: "${comment.slice(0, 120)}"`;
+    ? `Penonton "kak ${nickname}" memesan: ${detectedNames.join(', ')}. Komentarnya: "${comment.slice(0, 120)}"`
+    : `Penonton "kak ${nickname}" berkomentar: "${comment.slice(0, 120)}"`;
   const t0 = Date.now();
   const res = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: 'POST',
@@ -182,7 +186,13 @@ async function askOllamaOne(nickname, comment, detectedNames) {
   });
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
   const data = await res.json();
-  const txt = String(data?.message?.content || '').replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ').slice(0, 170);
+  const txt = String(data?.message?.content || '')
+    .replace(new RegExp(`^(?:${sellerEsc}|abang|penjual|saya)\\s*[:\\-,]\\s*`, 'i'), '')
+    .replace(new RegExp(`\\b${sellerEsc}\\b`, 'gi'), 'abang')
+    .replace(/^["'\s]+|["'\s]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 170);
   if (!txt) throw new Error('Ollama empty reply');
   console.log(`[AI Ollama] ${nickname} dijawab (${Date.now() - t0}ms)`);
   return txt;
