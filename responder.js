@@ -7,7 +7,7 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
 const SELLER = process.env.SELLER_NAME || 'Bang Joday';
 const OLLAMA_MODEL = (process.env.OLLAMA_MODEL || '').trim();
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
-const OLLAMA_TIMEOUT = Number(process.env.OLLAMA_TIMEOUT_MS || 20000);
+const OLLAMA_TIMEOUT = Number(process.env.OLLAMA_TIMEOUT_MS || 25000);
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
 
 const menuText = MENU.map((m) => `- ${m.id}: ${m.name} khas ${m.origin} (${rupiah(m.price)})`).join('\n');
@@ -157,36 +157,35 @@ export function ruleReply(nickname, comment) {
   };
 }
 
-const shortMenu = MENU.map((m) => `${m.id}=${m.name}`).join(', ');
-const OLLAMA_SYSTEM = `Kamu "${SELLER}", pedagang warung Indonesia ramah & kocak di game TikTok Live.
-Balas SETIAP komentar maksimal 110 karakter pakai bahasa gaul Indonesia yang sopan, selalu sebut nama penonton.
-Menu valid (id=nama): ${shortMenu}.
-Aturan:
-- Jika memesan 1 atau lebih menu valid: isi "orders" array semua id menu valid (maks 4) & "order" id pertama.
-- Jika curhat/sapaan/tanya/komen >90 huruf tanpa pesan: balas hangat/lucu, "order":"", "orders":[].
-Keluarkan HANYA JSON objek format: {"items":[{"id":"...","reply":"...","order":"","orders":[]}]}`;
+const OLLAMA_FAST_SYS = `Kamu "${SELLER}", pedagang warung Nusantara yang ramah, santai, & lucu di TikTok Live.
+Balas komentar penonton HANYA 1 kalimat singkat (maks 18 kata) pakai bahasa Indonesia gaul sopan, sebut nama penonton. Jangan pakai tanda kutip atau JSON.`;
 
-async function askOllama(input) {
+async function askOllamaOne(nickname, comment, detectedNames) {
+  const userMsg = detectedNames.length
+    ? `Penonton "${nickname}" memesan: ${detectedNames.join(', ')}. Komentarnya: "${comment.slice(0, 120)}"`
+    : `Penonton "${nickname}" berkomentar: "${comment.slice(0, 120)}"`;
+  const t0 = Date.now();
   const res = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: OLLAMA_MODEL,
       stream: false,
-      format: 'json',
       keep_alive: '30m',
-      options: { temperature: 0.7, num_predict: 240 },
+      options: { temperature: 0.7, num_ctx: 512, num_predict: 65 },
       messages: [
-        { role: 'system', content: OLLAMA_SYSTEM },
-        { role: 'user', content: input },
+        { role: 'system', content: OLLAMA_FAST_SYS },
+        { role: 'user', content: userMsg },
       ],
     }),
     signal: AbortSignal.timeout(OLLAMA_TIMEOUT),
   });
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
   const data = await res.json();
-  const parsed = JSON.parse(data?.message?.content || '{}');
-  return Array.isArray(parsed) ? parsed : (parsed.items || []);
+  const txt = String(data?.message?.content || '').replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ').slice(0, 170);
+  if (!txt) throw new Error('Ollama empty reply');
+  console.log(`[AI Ollama] ${nickname} dijawab (${Date.now() - t0}ms)`);
+  return txt;
 }
 
 export async function warmupOllama() {
@@ -199,7 +198,7 @@ export async function warmupOllama() {
         model: OLLAMA_MODEL,
         stream: false,
         keep_alive: '30m',
-        options: { num_predict: 1 },
+        options: { num_ctx: 512, num_predict: 1 },
         messages: [{ role: 'user', content: 'hi' }],
       }),
       signal: AbortSignal.timeout(45000),
@@ -219,14 +218,14 @@ function extractOrders(r) {
 
 /**
  * Membalas sekumpulan komentar sekaligus (hemat kuota API).
- * Urutan prioritas: Gemini -> Ollama lokal -> ruleReply pintar.
+ * Urutan prioritas: Gemini -> Ollama lokal (mode teks super cepat) -> ruleReply pintar.
  * @param {{id:string,nickname:string,comment:string}[]} batch
  * @returns {Promise<Map<string,{reply:string,order:string|null,orders:string[],source:string}>>}
  */
 export async function replyBatch(batch) {
   const out = new Map();
-  const input = 'Komentar penonton:\n' + JSON.stringify(batch.map(({ id, nickname, comment }) => ({ id, nama: nickname, komentar: comment })));
   if (ai) {
+    const input = 'Komentar penonton:\n' + JSON.stringify(batch.map(({ id, nickname, comment }) => ({ id, nama: nickname, komentar: comment })));
     try {
       const res = await Promise.race([
         ai.interactions.create({
@@ -248,23 +247,24 @@ export async function replyBatch(batch) {
       console.warn('[AI Gemini] gagal, pakai cadangan:', err?.message || err);
     }
   } else if (OLLAMA_MODEL) {
-    try {
-      const arr = await askOllama(input);
-      for (const r of arr) {
-        if (!r?.id || !r.reply) continue;
-        const orders = extractOrders(r);
-        out.set(String(r.id), { reply: String(r.reply).slice(0, 170), order: orders[0] || null, orders, source: 'ollama' });
+    // Proses maksimal 2 komentar teratas ke Ollama (mode 1 kalimat ringan); sisanya langsung ruleReply agar chat ramai tetap lancar.
+    for (const c of batch.slice(0, 2)) {
+      const localMenus = detectMenus(c.comment, 4);
+      const localIds = localMenus.map((m) => m.id);
+      try {
+        const reply = await askOllamaOne(c.nickname, c.comment, localMenus.map((m) => m.name));
+        out.set(c.id, { reply, order: localIds[0] || null, orders: localIds, source: 'ollama' });
+      } catch (err) {
+        console.warn('[AI Ollama] gagal, pakai ruleReply:', err?.message || err, '(Tip: jika CPU lambat, coba ollama pull qwen2.5:1.5b)');
       }
-    } catch (err) {
-      console.warn('[AI Ollama] gagal, pakai ruleReply:', err?.message || err);
     }
   }
+
   for (const c of batch) {
     const r = out.get(c.id);
     if (!r) {
       out.set(c.id, { ...ruleReply(c.nickname, c.comment), source: 'rule' });
     } else if (r.orders.length > 0 || /^(pesan|pesen|beli|order|mau)\b/i.test(c.comment.trim())) {
-      // Jika AI mengonfirmasi pesanan atau komentar jelas memesan namun ada item terlewat, lengkapi.
       const localIds = detectMenus(c.comment, 4).map((m) => m.id);
       if (localIds.length > r.orders.length) {
         r.orders = [...new Set([...r.orders, ...localIds])].slice(0, 4);
