@@ -3,6 +3,7 @@
 import 'dotenv/config';
 import express from 'express';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
@@ -145,9 +146,23 @@ async function disconnectTikTok() {
   conn = null;
 }
 
+function localLanUrls(port) {
+  const list = [];
+  for (const [name, nets] of Object.entries(os.networkInterfaces())) {
+    if (/virtual|vmware|vbox|wsl|hyper-v|vethernet|tailscale|docker|tun|tap/i.test(name)) continue;
+    for (const net of nets || []) {
+      if ((net.family === 'IPv4' || net.family === 4) && !net.internal) {
+        const prio = /wi-fi|wlan|wireless/i.test(name) ? 0 : (/ethernet|eth|en\d/i.test(name) ? 1 : 2);
+        list.push({ name, url: `http://${net.address}:${port}/control.html`, prio });
+      }
+    }
+  }
+  return list.sort((a, b) => a.prio - b.prio);
+}
+
 // ---------------- Socket.io: overlay & panel kontrol ----------------
 io.on('connection', (socket) => {
-  socket.emit('init', { menu: MENU, status: publicStatus() });
+  socket.emit('init', { menu: MENU, status: publicStatus(), lanUrls: localLanUrls(PORT) });
   socket.on('tiktok:connect', (u) => connectTikTok(u));
   socket.on('tiktok:disconnect', async () => { await disconnectTikTok(); setStatus({ state: 'idle', message: 'Diputus manual' }); });
   // Simulasi (untuk uji coba tanpa live)
@@ -171,9 +186,11 @@ server.on('error', (err) => {
 });
 
 server.listen(PORT, () => {
+  const lans = localLanUrls(PORT);
   console.log(`\n🍜 Warung Live berjalan di http://localhost:${PORT}`);
   console.log(`   Overlay game : http://localhost:${PORT}/`);
   console.log(`   Panel kontrol: http://localhost:${PORT}/control.html`);
+  if (lans.length) console.log(`   Kontrol di HP: ${lans.map((x) => `${x.url} (${x.name})`).join(' | ')}`);
   console.log(`   AI Penjawab  : ${aiEnabled() ? 'AKTIF - ' + aiProvider() + ' (' + aiModel + ')' : 'NONAKTIF (pakai kata kunci pintar)'}\n`);
   warmupOllama();
   if (status.username) connectTikTok(status.username);

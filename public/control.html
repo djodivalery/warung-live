@@ -11,7 +11,7 @@
     section { background: #2c1f36; border: 1px solid #4a3658; border-radius: 12px; padding: 16px; }
     h2 { margin: 0 0 10px; font-size: 1.05rem; color: #ffd166; }
     input, select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #5c4570; background: #1d1424; color: inherit; }
-    button { background: #e63946; border-color: #e63946; color: #fff; cursor: pointer; font-weight: 600; }
+    button { background: #e63946; border-color: #e63946; color: #fff; cursor: pointer; font-weight: 600; touch-action: manipulation; }
     button.alt { background: #3a2a47; border-color: #5c4570; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
     .row input[type=text] { flex: 1; min-width: 140px; }
@@ -56,6 +56,7 @@
       <button class="alt" id="reset">🔄 Reset semua</button>
     </div>
     <p class="muted">Overlay untuk TikTok Live Studio / OBS: <code id="overlayUrl"></code> (ukuran 1080×1920). Tambah <code>?tts=0</code> jika ingin tanpa suara bicara.</p>
+    <p class="muted" id="hpLine" style="display:none">📱 Buka di HP (Wi-Fi sama): <span id="hpUrls"></span></p>
   </section>
 
   <section>
@@ -85,7 +86,13 @@
     if (st.username && !$('username').value) $('username').value = st.username;
   };
   s.on('connect_error', () => { $('status').innerHTML = '🔴 <b>Koneksi ke server terputus.</b> Pastikan <code>npm start</code> masih berjalan.'; });
-  s.on('init', (d) => showStatus(d.status));
+  s.on('init', (d) => {
+    showStatus(d.status);
+    if (d.lanUrls && d.lanUrls.length) {
+      $('hpLine').style.display = '';
+      $('hpUrls').innerHTML = d.lanUrls.map((x) => `<code>${esc(x.url)}</code> (${esc(x.name)})`).join(' • ');
+    }
+  });
   s.on('status', showStatus);
   s.on('chat', (d) => log(`💬 <b>${esc(d.nickname)}</b>: ${esc(d.comment)}`));
   s.on('reply', (d) => {
