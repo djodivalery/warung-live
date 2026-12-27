@@ -96,7 +96,7 @@
   const user = () => $('simuser').value || 'penonton_tes';
   const send = () => { if ($('simtext').value.trim()) { s.emit('sim:chat', { user: user(), comment: $('simtext').value }); $('simtext').value = ''; } };
   $('sendchat').onclick = send;
-  $('simtext').onkeydown = (e) => e.key === 'Enter' && send();
+  $('simtext').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
   $('like').onclick = () => s.emit('sim:like', { user: user(), count: 15 });
   $('gift1').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Rose', diamonds: 1 });
   $('gift2').onclick = () => s.emit('sim:gift', { user: user(), giftName: 'Donut', diamonds: 30 });
