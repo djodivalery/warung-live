@@ -934,12 +934,12 @@ function renderBoost() {
   b.classList.toggle('on', s > 1 && !vActive);
   if (vActive) {
     $('boost-fill').style.width = `${Math.min(100, (vlogger.pts / vlogger.goal) * 100)}%`;
-    $('boost-text').textContent = `📸 FOOD VLOGGER! Tap Like/Share (${vlogger.pts}/${vlogger.goal}) • ${Math.ceil(vlogger.left)}d`;
+    $('boost-text').textContent = `📸 FOOD VLOGGER! Dukungan Warung (${vlogger.pts}/${vlogger.goal}) • ${Math.ceil(vlogger.left)}d`;
     return;
   }
   const pct = s === 5 ? (feverBoost / 15) * 100 : s > 1 ? ((giftBoost > 0 ? giftBoost : likeBoost) / 20) * 100 : ((state.goalLikes || 0) / LIKE_GOAL) * 100;
   $('boost-fill').style.width = `${Math.min(100, pct)}%`;
-  $('boost-text').textContent = s === 5 ? `🎆 PESTA KEMBANG API x5 — ${Math.ceil(feverBoost)} detik` : s === 3 ? `🔥 TURBO GIFT x3 — ${Math.ceil(giftBoost)} detik` : s === 2 ? `❤️ Kecepatan x2 dari like — ${Math.ceil(likeBoost)} detik` : `🎯 Target Kembang Api: ${state.goalLikes || 0}/${LIKE_GOAL} ❤️`;
+  $('boost-text').textContent = s === 5 ? `🎆 PESTA KEMBANG API x5 — ${Math.ceil(feverBoost)} detik` : s === 3 ? `🔥 KOMPOR TURBO x3 — ${Math.ceil(giftBoost)} detik` : s === 2 ? `🔥 KOMPOR NGEBUT x2 — ${Math.ceil(likeBoost)} detik` : `🎆 Pesta Kembang Api: ${state.goalLikes || 0}/${LIKE_GOAL}`;
 }
 let menuPage = 0;
 function renderMenu() {
@@ -1109,6 +1109,7 @@ socket.on('reply', (d) => {
   const ids = (d.orders && d.orders.length) ? d.orders : (d.order ? [d.order] : []);
   const isSpicy = ids.some((id) => id === 'seblak' || id === 'taliwang') || SPICY_RE.test(d.comment || '');
   const ok = ids.length ? addOrder(d.user, d.nickname, ids, d.avatar, isSpicy) : false;
+  progressVlogger(ok ? 8 : 4);
   let text = d.reply;
   if (ids.length && !ok) text = `Sabar ya kak ${d.nickname}, pesananmu yang tadi belum selesai 🙏`;
   say(text, d.nickname, d.comment);
@@ -1120,7 +1121,7 @@ socket.on('like', (d) => {
   likeBoost = Math.min(30, likeBoost + n * 0.35);
   progressVlogger(n);
   state.goalLikes = (state.goalLikes || 0) + n;
-  if (state.goalLikes >= LIKE_GOAL) { state.goalLikes %= LIKE_GOAL; triggerFever('Target 500 Like tercapai!'); }
+  if (state.goalLikes >= LIKE_GOAL) { state.goalLikes %= LIKE_GOAL; triggerFever('Target Pesta Kembang Api tercapai!'); }
   save();
   addPoints(d.uniqueId || d.nickname, d.nickname || d.uniqueId, n * 0.2, d.avatar);
   const p = new THREE.Vector3(rand(-2, 2), 2.5, 1.5);
@@ -1200,8 +1201,14 @@ socket.on('game:reset', () => { state.lb = {}; state.gifters = {}; state.omzet =
 
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
-// promosi otomatis kalau chat sepi
-const PROMO = ['Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋', 'Yang baru datang, jangan malu-malu, pesan aja! Gratis kok, ini kan game 😆', 'Tap-tap layarnya kak, biar kompornya makin panas! 🔥', 'Kirim gift biar pesananmu jadi prioritas 👑', 'Dari Mie Aceh, Pempek, Gudeg, Betutu, Coto Makassar, sampai Papeda ada! Ketik aja nama makanan atau daerahnya!'];
+// promosi otomatis kalau chat sepi (fokus kuliner & obrolan, aman aturan TikTok)
+const PROMO = [
+  'Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋',
+  'Yang baru mampir, santai aja! Ketik nama makanan kesukaanmu, gratis buat seru-seruan di game ini 😆',
+  'Dari Mie Aceh, Pempek, Gudeg, Ayam Betutu, Coto Makassar, sampai Papeda ada! Ketik nama makanan atau daerahnya!',
+  'Lagi pengen yang pedas atau berkuah? Ketik aja di komentar, langsung dimasakin di wajan!',
+  'Selain pesan makanan Nusantara, boleh juga cerita atau curhat di komentar ya kak!',
+];
 setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking && speechQueue.length === 0) { say(pick(PROMO)); lastActivity = performance.now() - 5000; } }, 3000);
 
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)
@@ -1250,9 +1257,9 @@ function startVlogger() {
   vloggerGroup.position.set(7.5, 0, 2.95);
   vloggerGroup.rotation.y = -Math.PI / 2;
   vloggerGroup.visible = true;
-  toast('📸 FOOD VLOGGER DATANG! Tap Like & Share!');
-  chatMsg('<b>📸 FOOD VLOGGER!</b> Bantu tap Like (+1) & Share (+15) dalam 30 detik biar dapat ⭐⭐⭐⭐⭐!', 'event');
-  say('Waduh ada Food Vlogger mampir! Ayo kak tap-tap layar sama bagikan live biar dapat Bintang Lima!', '', '', true);
+  toast('📸 FOOD VLOGGER DATANG! Ramaikan warung!');
+  chatMsg('<b>📸 FOOD VLOGGER!</b> Ramaikan komentar & pesanan dalam 30 detik biar dapat ⭐⭐⭐⭐⭐!', 'event');
+  say('Waduh ada Food Vlogger mampir! Ayo kak ramaikan warung di komentar biar dapat Bintang Lima!', '', '', true);
   renderBoost();
 }
 function progressVlogger(amt) {
@@ -1291,7 +1298,7 @@ function updateVlogger(dt) {
     if ((vlogger.left -= dt) <= 0) {
       vlogger.state = 'leaving';
       floatText('👍 Lumayan nih, ayo ramein lagi!', g.position.clone().add(new THREE.Vector3(0, 1.9, 0)), '#9ad0ff');
-      chatMsg('<b>📸 Food Vlogger:</b> Lumayan! Ayo lebih kompak tap Like & Share pas vlogger datang!', 'event');
+      chatMsg('<b>📸 Food Vlogger:</b> Lumayan! Ayo makin ramai pesan & ngobrol pas vlogger datang!', 'event');
     }
   } else if (vlogger.state === 'success') {
     vgBody.position.y = Math.abs(Math.sin(vlogger.t * 10)) * 0.25;

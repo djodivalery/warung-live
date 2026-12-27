@@ -125,7 +125,7 @@ export function ruleReply(nickname, comment) {
   if (/\b(hujan|ujan|dingin|panas|gerah)\b/.test(t))
     return { reply: `Iya nih kak ${nickname}! Cuaca gini emang paling pas ditemenin Bakso, Soto, atau Es Teh di warung 🔥`, order: null, orders: [] };
   if (/\b(enak|mantap|keren|lucu|gokil|seru|rame|bagus|hebat)\b/.test(t))
-    return { reply: `Wih makasih kak ${nickname}! Jangan lupa tap-tap layarnya biar warung makin rame ❤️`, order: null, orders: [] };
+    return { reply: `Wih makasih kak ${nickname}! Pesan lagi atau ngobrol bareng di warung yuk ❤️`, order: null, orders: [] };
   if (/\b(putus|patah hati|galau|sedih|nangis|ditinggal|kangen|rindu|jomblo|kesepian|sakit hati|mantan)\b/.test(t))
     return { reply: pick([`Waduh sini duduk dulu kak ${nickname}, abang dengerin! Sakit hati itu sementara, perut kenyang itu utama ❤️`, `Sabar ya kak ${nickname}, jodoh mah gak kemana. Sambil move on, jajan di warung yuk! 🤗`]), order: null, orders: [] };
   if (/\b(capek|lelah|pegel|penat|kerja|tugas|kuliah|lembur|pusing|stres|stress)\b/.test(t))
@@ -149,7 +149,7 @@ export function ruleReply(nickname, comment) {
   return {
     reply: pick([
       `Makasih udah mampir kak ${nickname}! Boleh pesan makanan atau curhat aja di warung 🙏`,
-      `Siap kak ${nickname}! Jangan lupa tap-tap layar biar masaknya makin cepat 🔥`,
+      `Siap kak ${nickname}! Mau pesan makanan Nusantara apa hari ini? Tinggal ketik menunya 🔥`,
       `Hehe iya kak ${nickname}, sambil ngobrol pesan ${pick(MENU).name} yuk!`,
     ]),
     order: null,
