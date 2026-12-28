@@ -772,6 +772,7 @@ const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)
 const vipUsers = new Map(); // user -> expire time (ms)
 let likeBoost = 0, giftBoost = 0; // detik tersisa
 let lastActivity = performance.now();
+let viewerCount = 0, idlePromoCount = 0, nextPromoWait = 45000;
 
 const RANKS = [
   { min: 0, name: 'Warga Baru', icon: '🌱' },
@@ -1104,7 +1105,7 @@ function setConn(s) {
   const el = $('conn'); el.classList.remove('hidden');
   el.textContent = s.state === 'connected' ? `🟢 LIVE @${s.username} • AI ${s.ai ? 'ON' : 'OFF'}` : `⚪ ${s.message} • AI ${s.ai ? 'ON' : 'OFF'}`;
 }
-socket.on('chat', (d) => { lastActivity = performance.now(); const pts = state.lb[d.user]?.points || 0; const rk = pts >= 50 ? getRank(pts).icon + ' ' : ''; chatMsg(`${rk}<b>${esc(d.nickname)}</b>: ${esc(d.comment)}`); });
+socket.on('chat', (d) => { lastActivity = performance.now(); idlePromoCount = 0; nextPromoWait = rand(45000, 65000); const pts = state.lb[d.user]?.points || 0; const rk = pts >= 50 ? getRank(pts).icon + ' ' : ''; chatMsg(`${rk}<b>${esc(d.nickname)}</b>: ${esc(d.comment)}`); });
 socket.on('reply', (d) => {
   const ids = (d.orders && d.orders.length) ? d.orders : (d.order ? [d.order] : []);
   const isSpicy = ids.some((id) => id === 'seblak' || id === 'taliwang') || SPICY_RE.test(d.comment || '');
@@ -1181,35 +1182,87 @@ socket.on('share', (d) => {
   say(`Makasih banyak kak ${n} udah bagikan live! Pesananmu jadi prioritas VIP dan kompor ngebut x2!`, n, 'membagikan live', speechQueue.length < 2);
 });
 socket.on('vlogger:start', () => startVlogger());
-let lastWelcome = -20000, lastChatWelcome = -20000;
+const WELCOME_LINES = [
+  (n, m) => `Halo kak ${n}! Lagi santai ya, cobain ${m.name} khas ${m.origin} yuk!`,
+  (n, m) => `Selamat datang kak ${n}, warung lagi hangat nih! Mau dimasakin ${m.name}?`,
+  (n, m) => `Eh ada kak ${n} mampir! Boleh request ${m.name} atau menu daerah lain di komentar ya!`,
+  (n) => `Wah kak ${n} baru gabung, monggo duduk dulu! Mau pesan makan atau cerita santai nih?`,
+  (n, m) => `Salam kenal kak ${n}! Wajan udah siap, tinggal ketik ${m.name.toLowerCase()} kalau laper!`,
+  (n) => `Halo kak ${n}! Jangan sungkan, ketik aja makanan daerah kesukaanmu di komentar 😄`,
+  (n, m) => `Halo kak ${n}, baru mampir ya? Hari ini lagi spesial ${m.name} ${m.emoji} nih!`,
+  (n) => `Wih ada kak ${n}! Mau yang pedas, berkuah, atau minuman segar tinggal tulis aja ya!`,
+];
+let lastWelcome = -25000, lastChatWelcome = -20000, lastWelcomeIdx = -1, recentAudienceAt = -120000;
+const welcomedUsers = new Map();
+const hasAudience = (now = performance.now()) => DEMO || viewerCount > 0 || (now - recentAudienceAt < 90000);
 socket.on('member', (d) => {
   const n = d?.nickname || d?.uniqueId, u = d?.uniqueId || n; if (!n) return;
   spawnVisitor(u, n, d.avatar);
   const now = performance.now();
-  if (now - lastChatWelcome >= 1500) {
+  recentAudienceAt = now;
+  lastActivity = now;
+  idlePromoCount = 0;
+  if (now - lastChatWelcome >= 2000) {
     lastChatWelcome = now;
     chatMsg(`<b>👋 ${esc(n)}</b> mampir ke warung`, 'event');
   }
-  if (now - lastWelcome >= 15000 && !speaking && speechQueue.length === 0) {
+  const prevUserWelcome = welcomedUsers.get(u) ?? -200000;
+  if (now - prevUserWelcome >= 180000 && now - lastWelcome >= 25000 && !speaking && speechQueue.length === 0) {
     lastWelcome = now;
-    say(`Selamat datang kak ${n}! Monggo pesan makanan Nusantara di warung ya 😁`);
+    welcomedUsers.set(u, now);
+    let idx = Math.floor(Math.random() * WELCOME_LINES.length);
+    if (idx === lastWelcomeIdx) idx = (idx + 1) % WELCOME_LINES.length;
+    lastWelcomeIdx = idx;
+    const sample = MENU.length ? pick(MENU) : { name: 'Nasi Goreng', origin: 'Nusantara', emoji: '🍛' };
+    say(WELCOME_LINES[idx](n, sample));
   }
 });
-socket.on('viewers', (d) => { $('viewers').textContent = d.count ?? 0; });
+socket.on('viewers', (d) => {
+  const prev = viewerCount;
+  viewerCount = Math.max(0, Number(d?.count ?? 0));
+  $('viewers').textContent = viewerCount;
+  if (viewerCount > 0) {
+    recentAudienceAt = performance.now();
+    if (prev === 0) { idlePromoCount = 0; lastActivity = performance.now(); }
+  }
+});
 socket.on('game:resetSales', () => { state.omzet = 0; state.served = 0; save(); $('served').textContent = '0'; $('omzet').textContent = rp(0); toast('💰 Uang & porsi di-reset ke 0!', 'follow'); });
 socket.on('game:reset', () => { state.lb = {}; state.gifters = {}; state.omzet = 0; state.served = 0; state.goalLikes = 0; save(); renderLeaderboard(); renderVipChairs(); $('served').textContent = '0'; $('omzet').textContent = rp(0); });
 
 $('served').textContent = state.served; $('omzet').textContent = rp(state.omzet);
 
-// promosi otomatis kalau chat sepi (fokus kuliner & obrolan, aman aturan TikTok)
-const PROMO = [
-  'Ayo kak, ketik "bakso" atau "nasi goreng" di komentar buat pesan! 😋',
-  'Yang baru mampir, santai aja! Ketik nama makanan kesukaanmu, gratis buat seru-seruan di game ini 😆',
-  'Dari Mie Aceh, Pempek, Gudeg, Ayam Betutu, Coto Makassar, sampai Papeda ada! Ketik nama makanan atau daerahnya!',
-  'Lagi pengen yang pedas atau berkuah? Ketik aja di komentar, langsung dimasakin di wajan!',
-  'Selain pesan makanan Nusantara, boleh juga cerita atau curhat di komentar ya kak!',
+// Sapaan bervariasi saat chat sepi (jeda melambat & otomatis diam jika tidak ada penonton)
+const PROMO_BUILDERS = [
+  (m) => `Lagi kepikiran pengen bikin ${m.name} khas ${m.origin} ${m.emoji}, ada yang mau pesan di komentar?`,
+  (m) => `Kalau dari ${m.origin} paling juara memang ${m.name}! Tinggal ketik namanya aja kalau mau cobain.`,
+  (m) => `Sambil jaga warung nih, ada yang suka ${m.name} ${m.emoji} gak? Ketik aja biar langsung dimasakin!`,
+  () => (isRaining ? 'Gerimis turun nih, paling cocok pesan yang hangat berkuah kayak Bakso, Soto, atau Rawon!' : 'Santai gini enaknya ngemil Gorengan atau Martabak Manis ya, tinggal ketik aja!'),
+  (m) => `Di warung ini ada 24 kuliner Nusantara dari Aceh sampai Papua, salah satunya ${m.name}. Daerahmu apa nih?`,
+  () => 'Yang baru mampir, bebas pesan menu makanan apa saja di komentar ya—gratis buat seru-seruan bareng!',
+  () => 'Lagi pengen yang pedas-pedas? Tinggal tambah kata pedas di komentar, misalnya seblak pedas atau mie ayam pedas!',
+  () => 'Selain pesan masakan, boleh banget kok kalau mau cerita atau curhat santai di kolom komentar.',
+  (m) => `Wajan udah panas nih, tinggal nunggu ada yang pesan ${m.name} atau menu favorit lainnya di komentar!`,
+  () => 'Bisa pesan sampai empat menu sekaligus dalam satu komentar lho, tinggal tulis aja nama makanannya!',
 ];
-setInterval(() => { if (performance.now() - lastActivity > 20000 && !speaking && speechQueue.length === 0) { say(pick(PROMO)); lastActivity = performance.now() - 5000; } }, 3000);
+let lastPromoIdx = -1;
+function makePromo() {
+  let idx = Math.floor(Math.random() * PROMO_BUILDERS.length);
+  if (idx === lastPromoIdx) idx = (idx + 1) % PROMO_BUILDERS.length;
+  lastPromoIdx = idx;
+  const sample = MENU.length ? pick(MENU) : { name: 'Nasi Goreng', origin: 'Nusantara', emoji: '🍛' };
+  return PROMO_BUILDERS[idx](sample);
+}
+setInterval(() => {
+  const now = performance.now();
+  if (!hasAudience(now)) return;
+  if (idlePromoCount >= 3 && !DEMO) return;
+  if (now - lastActivity >= nextPromoWait && !speaking && speechQueue.length === 0) {
+    idlePromoCount++;
+    lastActivity = now;
+    nextPromoWait = Math.min(130000, 45000 + idlePromoCount * 28000 + Math.random() * 18000);
+    say(makePromo());
+  }
+}, 5000);
 
 // mode demo: komentar palsu untuk uji tampilan (?demo=1)
 if (DEMO) {
@@ -1250,7 +1303,13 @@ const vgLabel = makeLabel('📸 FOOD VLOGGER', { height: 0.32, bg: 'rgba(200, 15
 vgLabel.position.set(0, 2.15, 0); vloggerGroup.add(vgLabel);
 
 let vlogger = null; // { state: 'walkin'|'filming'|'success'|'leaving', pts, goal, left, wait, t, flash }
-let nextVloggerIn = DEMO ? 14 : 60;
+let nextVloggerIn = DEMO ? 14 : rand(140, 200), lastVloggerMsg = -1;
+const VLOGGER_INTROS = [
+  'Wah ada Food Vlogger lagi mampir nih! Ayo kak ramaikan pesanan di komentar biar dapat Bintang Lima!',
+  'Eh lihat siapa datang, ada Food Vlogger mau review warung kita! Pesan menu andalanmu yuk!',
+  'Mantap ada Food Vlogger nge-review! Tunjukin kuliner Nusantara favoritmu di komentar ya!',
+  'Asyik kedatangan Food Vlogger lagi! Yuk ramein komentar biar review-nya tembus Bintang Lima!',
+];
 function startVlogger() {
   if (vlogger || eatCutscene) return;
   vlogger = { state: 'walkin', pts: 0, goal: 60, left: 30, wait: 0, t: 0, flash: 0 };
@@ -1259,7 +1318,10 @@ function startVlogger() {
   vloggerGroup.visible = true;
   toast('📸 FOOD VLOGGER DATANG! Ramaikan warung!');
   chatMsg('<b>📸 FOOD VLOGGER!</b> Ramaikan komentar & pesanan dalam 30 detik biar dapat ⭐⭐⭐⭐⭐!', 'event');
-  say('Waduh ada Food Vlogger mampir! Ayo kak ramaikan warung di komentar biar dapat Bintang Lima!', '', '', true);
+  let vi = Math.floor(Math.random() * VLOGGER_INTROS.length);
+  if (vi === lastVloggerMsg) vi = (vi + 1) % VLOGGER_INTROS.length;
+  lastVloggerMsg = vi;
+  say(VLOGGER_INTROS[vi], '', '', true);
   renderBoost();
 }
 function progressVlogger(amt) {
@@ -1275,7 +1337,7 @@ function progressVlogger(amt) {
 }
 function updateVlogger(dt) {
   if (!vlogger) {
-    if (!eatCutscene && (nextVloggerIn -= dt) <= 0) { nextVloggerIn = 95; startVlogger(); }
+    if (!eatCutscene && hasAudience() && (nextVloggerIn -= dt) <= 0) { nextVloggerIn = rand(150, 210); startVlogger(); }
     return;
   }
   vlogger.t += dt;
@@ -1307,7 +1369,7 @@ function updateVlogger(dt) {
     g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, -Math.PI / 2, 0.15);
     g.position.x -= 3.4 * dt;
     vgBody.position.y = Math.abs(Math.sin(vlogger.t * 11)) * 0.1;
-    if (g.position.x < -8.5) { vloggerGroup.visible = false; vlogger = null; nextVloggerIn = 95; }
+    if (g.position.x < -8.5) { vloggerGroup.visible = false; vlogger = null; nextVloggerIn = DEMO ? 45 : rand(150, 210); }
   }
 }
 
